@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Mouse Path — Live Demo</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --panel2:#16223b; --line:#243352; --text:#e6edf7; --muted:#93a4c3; --accent:#3dd6c6; --accent2:#7aa2ff; --warn:#ffb454; --bad:#ff6b7a; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { padding:14px; max-width:1100px; margin:0 auto; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  h1 { font-size:24px; margin:0; letter-spacing:.3px; }
+  h1 span { color:var(--accent); }
+  .sub { color:var(--muted); font-size:14px; margin-top:3px; }
+  .pill { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .pill.ok { color:var(--accent); border-color:#1f6f66; }
+  .pill.down { color:var(--bad); border-color:#7a2a36; }
+  .tabs { display:flex; gap:8px; margin-bottom:10px; }
+  .tabs button { flex:1; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:15px; touch-action:manipulation; }
+  button:active { transform:scale(.98); }
+  button.primary { background:var(--accent); color:#06211e; border-color:var(--accent); font-weight:600; }
+  button.on { border-color:var(--accent2); background:#1d2d52; }
+  .stage { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:8px; }
+  canvas { display:block; width:100%; height:auto; border-radius:10px; background:#0d1526; touch-action:none; }
+  .hint { color:var(--muted); font-size:13px; margin:8px 2px 0; min-height:18px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:12px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  select, input[type=number] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:15px; width:100%; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions button { flex:1 1 140px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin-top:12px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .stat .k { font-size:12px; color:var(--muted); }
+  .stat .v { font-size:20px; font-weight:600; margin-top:2px; }
+  .legend { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); margin-top:8px; }
+  .bar { height:8px; flex:1; max-width:220px; border-radius:4px; background:linear-gradient(90deg,#3b6bff,#3dd6c6,#ffe066,#ff6b5a); }
+  .json { display:none; margin-top:12px; background:#08101d; border:1px solid var(--line); border-radius:12px; }
+  .json.show { display:block; }
+  .json .top { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  pre { margin:0; padding:12px; overflow:auto; max-height:380px; font-size:12px; line-height:1.45; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre; }
+  .err { color:var(--bad); }
+  .gallery { margin-top:22px; }
+  .gallery h2 { font-size:17px; margin:0 0 10px; }
+  .gallery img { width:100%; border-radius:12px; border:1px solid var(--line); margin-bottom:12px; display:block; }
+  footer { color:var(--muted); font-size:12px; text-align:center; margin:18px 0 6px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mouse <span>Path</span> — Live Demo</h1>
+    <div class="sub">Make natural mouse paths between two points, and score your own drawn path.</div>
+  </div>
+  <div id="status" class="pill">checking…</div>
+</header>
+
+<div class="tabs">
+  <button id="tabGen" class="on">Generate Path</button>
+  <button id="tabDraw">Draw &amp; Score</button>
+</div>
+
+<div class="stage">
+  <canvas id="cv" width="900" height="520"></canvas>
+  <div id="hint" class="hint"></div>
+  <div class="legend"><span>slow</span><div class="bar"></div><span>fast</span></div>
+</div>
+
+<div id="genControls" class="controls">
+  <label>Action
+    <select id="action"><option value="move">move</option><option value="click">click</option><option value="double">double click</option><option value="drag">drag</option></select>
+  </label>
+  <label>Style
+    <select id="style"><option value="">default</option><option>slow</option><option>careful</option><option selected>normal</option><option>fast</option><option>gamer</option></select>
+  </label>
+  <label>Persona
+    <select id="persona"><option value="">none</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+  </label>
+  <label>Seed
+    <input id="seed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
+  </label>
+</div>
+
+<div class="actions" id="genActions">
+  <button id="btnGen" class="primary">Generate Path</button>
+  <button id="btnReplay">Replay</button>
+  <button id="btnNewSeed">New Seed</button>
+  <button id="btnJson">Raw JSON</button>
+</div>
+<div class="actions hidden" id="drawActions">
+  <button id="btnScore" class="primary">Score Path</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnJson2">Raw JSON</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="k">Points</div><div class="v" id="sPoints">–</div></div>
+  <div class="stat"><div class="k">Duration</div><div class="v" id="sDur">–</div></div>
+  <div class="stat"><div class="k">Distance</div><div class="v" id="sDist">–</div></div>
+  <div class="stat"><div class="k" id="kScore">Realism score</div><div class="v" id="sScore">–</div></div>
+  <div class="stat"><div class="k">Label</div><div class="v" id="sLabel">–</div></div>
+</div>
+
+<div class="json" id="jsonBox">
+  <div class="top"><span id="jsonTitle">API response</span><button id="btnCopy" style="padding:4px 10px;font-size:13px">Copy</button></div>
+  <pre id="jsonText"></pre>
+</div>
+
+<div class="gallery">
+  <h2>More examples</h2>
+  <img src="media/02-compare.gif" alt="Straight line compared with a Mouse Path" loading="lazy">
+  <img src="media/03-actions.gif" alt="Pointer actions: move, click, double-click, right-click, drag and drop, hover" loading="lazy">
+  <img src="media/05-personas.gif" alt="Different personas, different paths" loading="lazy">
+  <img src="media/09-typing.gif" alt="Typing with natural rhythm" loading="lazy">
+  <img src="media/10-session.gif" alt="One session: move, click, type, scroll, click Submit" loading="lazy">
+  <img src="media/11-scoring.gif" alt="Realism scoring" loading="lazy">
+</div>
+<footer>Mouse Path live demo</footer>
+
+<script>
+(function () {
+  var W = 900, H = 520;
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = 'gen';
+  var start = { x: 120, y: 380 }, end = { x: 760, y: 150 };
+  var pickStep = 0;
+  var path = [];          // [{x,y,t,type}]
+  var drawn = [];         // user drawing [{x,y,t}]
+  var drawing = false;
+  var anim = null, animStart = 0, animDone = true;
+  var lastJson = null, lastJsonTitle = '';
+
+  function api(method, url, body) {
+    var opt = { method: method, headers: {} };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(url, opt).then(function (r) {
+      return r.text().then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (e) { j = { error: t }; }
+        return { status: r.status, json: j };
+      });
+    });
+  }
+
+  function setStatus(ok) {
+    var s = $('status');
+    s.textContent = ok ? 'live API: online' : 'live API: offline';
+    s.className = 'pill ' + (ok ? 'ok' : 'down');
+  }
+  api('GET', 'api/health').then(function (r) { setStatus(r.status === 200 && r.json.status === 'ok'); }).catch(function () { setStatus(false); });
+
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+
+  function speedColor(v, vmax) {
+    var t = vmax > 0 ? Math.min(1, v / vmax) : 0;
+    var stops = [[59,107,255],[61,214,198],[255,224,102],[255,107,90]];
+    var f = t * 3, i = Math.min(2, Math.floor(f)), k = f - i;
+    var a = stops[i], b = stops[i + 1];
+    return 'rgb(' + Math.round(a[0] + (b[0]-a[0]) * k) + ',' + Math.round(a[1] + (b[1]-a[1]) * k) + ',' + Math.round(a[2] + (b[2]-a[2]) * k) + ')';
+  }
+
+  function grid() {
+    ctx.fillStyle = '#0d1526'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(120,150,200,0.08)'; ctx.lineWidth = 1;
+    for (var x = 0; x <= W; x += 50) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+    for (var y = 0; y <= H; y += 50) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  }
+
+  function marker(p, label, color) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+    ctx.fillStyle = color; ctx.font = '600 16px system-ui, sans-serif';
+    ctx.fillText(label, p.x + 16, p.y - 12);
+  }
+
+  function speeds(pts) {
+    var v = [0], vmax = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var dt = Math.max(1, pts[i].t - pts[i-1].t);
+      var d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+      v.push(d / dt * 1000); if (v[i] > vmax) vmax = v[i];
+    }
+    return { v: v, vmax: vmax };
+  }
+
+  function drawTrail(pts, upto, sp) {
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 1; i <= upto && i < pts.length; i++) {
+      ctx.strokeStyle = speedColor(sp.v[i], sp.vmax);
+      ctx.beginPath(); ctx.moveTo(pts[i-1].x, pts[i-1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+    }
+  }
+
+  function pointerDot(p, pressed) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, pressed ? 15 : 9, 0, Math.PI * 2);
+    ctx.fillStyle = pressed ? 'rgba(255,180,84,0.55)' : 'rgba(255,255,255,0.9)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#0b1220'; ctx.stroke();
+  }
+
+  function indexAtTime(pts, t) {
+    var i = 0;
+    while (i + 1 < pts.length && pts[i + 1].t <= t) i++;
+    return i;
+  }
+
+  function pointAtTime(pts, t) {
+    var i = indexAtTime(pts, t);
+    if (i + 1 >= pts.length) return pts[pts.length - 1];
+    var a = pts[i], b = pts[i + 1], span = b.t - a.t;
+    var k = span > 0 ? (t - a.t) / span : 0;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+
+  function render(now) {
+    grid();
+    if (mode === 'gen') {
+      ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(150,170,210,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(start.x, start.y); ctx.lineTo(end.x, end.y); ctx.stroke(); ctx.setLineDash([]);
+      marker(start, 'start', '#3dd6c6'); marker(end, 'end', '#ff8fa3');
+      if (path.length) {
+        var sp = speeds(path), tEnd = path[path.length - 1].t;
+        var t = animDone ? tEnd : (now - animStart);
+        var idx = indexAtTime(path, t);
+        drawTrail(path, t >= tEnd ? path.length - 1 : idx, sp);
+        var p = pointAtTime(path, Math.min(t, tEnd));
+        var pressed = false;
+        for (var j = 0; j <= idx; j++) { if (path[j].type === 'down') pressed = true; if (path[j].type === 'up') pressed = false; }
+        for (var k = 0; k <= idx; k++) {
+          if (path[k].type === 'down') { ctx.beginPath(); ctx.arc(path[k].x, path[k].y, 18, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,180,84,0.8)'; ctx.lineWidth = 2; ctx.stroke(); }
+        }
+        pointerDot(p, pressed);
+        if (t < tEnd) { anim = requestAnimationFrame(render); return; }
+        animDone = true;
+      }
+    } else {
+      if (drawn.length) {
+        var sp2 = speeds(drawn);
+        drawTrail(drawn, drawn.length - 1, sp2);
+        ctx.fillStyle = 'rgba(230,237,247,0.6)';
+        for (var m = 0; m < drawn.length; m += 1) { ctx.beginPath(); ctx.arc(drawn[m].x, drawn[m].y, 2, 0, Math.PI * 2); ctx.fill(); }
+        marker(drawn[0], 'start', '#3dd6c6');
+        if (!drawing) marker(drawn[drawn.length - 1], 'end', '#ff8fa3');
+      }
+    }
+    anim = null;
+  }
+
+  function redraw() { if (anim) cancelAnimationFrame(anim); anim = null; render(performance.now()); }
+  function replay() { if (!path.length) return; if (anim) cancelAnimationFrame(anim); animDone = false; animStart = performance.now(); anim = requestAnimationFrame(render); }
+
+  function pathLength(pts) { var d = 0; for (var i = 1; i < pts.length; i++) d += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); return d; }
+
+  function showStats(pts, score) {
+    $('sPoints').textContent = pts.length ? pts.length : '–';
+    $('sDur').textContent = pts.length ? Math.round(pts[pts.length - 1].t - pts[0].t) + ' ms' : '–';
+    $('sDist').textContent = pts.length ? Math.round(pathLength(pts)) + ' px' : '–';
+    if (score && typeof score.score === 'number') {
+      $('sScore').textContent = (score.score * 100).toFixed(1) + '%';
+      $('sLabel').textContent = score.label || '–';
+    } else {
+      $('sScore').textContent = '–'; $('sLabel').textContent = (score && score.note) || '–';
+    }
+  }
+
+  function showJson(title, obj, isErr) {
+    lastJson = obj; lastJsonTitle = title;
+    $('jsonTitle').textContent = title;
+    var pre = $('jsonText');
+    pre.textContent = JSON.stringify(obj, null, 2);
+    pre.className = isErr ? 'err' : '';
+    if (isErr) $('jsonBox').classList.add('show');
+  }
+
+  function hint(t) { $('hint').textContent = t; }
+
+  function genHint() { hint(pickStep === 1 ? 'Now tap or click the end point.' : 'Tap or click to set the start point, then the end point — or press "Generate Path".'); }
+  function drawHint() { hint('Draw a path with your mouse or finger in one smooth stroke, then press "Score Path".'); }
+
+  function generate() {
+    var seed = parseInt($('seed').value, 10); if (!isFinite(seed) || seed < 0) seed = 0;
+    var body = { action: $('action').value, sx: Math.round(start.x), sy: Math.round(start.y), ex: Math.round(end.x), ey: Math.round(end.y), seed: seed };
+    if ($('style').value) body.style = $('style').value;
+    if ($('persona').value) body.persona = parseInt($('persona').value, 10);
+    hint('Generating…');
+    $('btnGen').disabled = true;
+    api('POST', 'api/generate', body).then(function (r) {
+      $('btnGen').disabled = false;
+      if (r.status !== 200 || !r.json.events) { showJson('POST api/generate → ' + r.status, r.json, true); hint('Could not generate: ' + (r.json.error || r.status)); return; }
+      path = r.json.events.map(function (e) { return { x: e.x, y: e.y, t: e.t, type: e.type }; });
+      showJson('POST api/generate → 200', { request: body, response: r.json }, false);
+      var moves = path.filter(function (p) { return p.type === 'move'; });
+      showStats(path, null);
+      hint('Generated ' + path.length + ' events with seed ' + seed + '. Same seed + same settings = same path.');
+      replay();
+      api('POST', 'api/score', { events: r.json.events }).then(function (s) {
+        if (s.status === 200) showStats(path, s.json);
+        else showStats(path, { note: 'n/a' });
+      }).catch(function () {});
+    }).catch(function (e) { $('btnGen').disabled = false; hint('Network error: ' + e); });
+  }
+
+  function scoreDrawn() {
+    if (drawn.length < 5) { hint('Draw a longer path first.'); return; }
+    var t0 = drawn[0].t;
+    var pts = drawn.map(function (p) { return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; });
+    var times = drawn.map(function (p) { return Math.round((p.t - t0) * 10) / 10; });
+    var body = { points: pts, times: times };
+    hint('Scoring…');
+    api('POST', 'api/score', body).then(function (r) {
+      showJson('POST api/score → ' + r.status, { request: body, response: r.json }, r.status !== 200);
+      if (r.status !== 200) { showStats(drawn, { note: 'n/a' }); hint('Could not score: ' + (r.json.error || r.status)); return; }
+      showStats(drawn, r.json);
+      hint('Your drawn path scored ' + (r.json.score * 100).toFixed(1) + '% (' + r.json.label + ').');
+    }).catch(function (e) { hint('Network error: ' + e); });
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    var p = pos(e);
+    if (mode === 'gen') {
+      if (pickStep === 0) { start = p; pickStep = 1; path = []; redraw(); genHint(); }
+      else { end = p; pickStep = 0; generate(); }
+    } else {
+      drawing = true; drawn = [{ x: p.x, y: p.y, t: performance.now() }];
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      redraw();
+    }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drawing || mode !== 'draw') return;
+    e.preventDefault();
+    var p = pos(e), last = drawn[drawn.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) < 0.5) return;
+    drawn.push({ x: p.x, y: p.y, t: performance.now() });
+    redraw();
+  });
+  function endDraw() { if (drawing) { drawing = false; redraw(); if (drawn.length >= 5) hint('Press "Score Path" to score your drawing.'); } }
+  cv.addEventListener('pointerup', endDraw);
+  cv.addEventListener('pointercancel', endDraw);
+
+  function setMode(m) {
+    mode = m;
+    $('tabGen').className = m === 'gen' ? 'on' : '';
+    $('tabDraw').className = m === 'draw' ? 'on' : '';
+    $('genControls').classList.toggle('hidden', m !== 'gen');
+    $('genActions').classList.toggle('hidden', m !== 'gen');
+    $('drawActions').classList.toggle('hidden', m !== 'draw');
+    $('kScore').textContent = m === 'gen' ? 'Realism score' : 'Your score';
+    if (m === 'gen') { genHint(); showStats(path, null); } else { drawHint(); showStats(drawn, null); }
+    redraw();
+  }
+
+  $('tabGen').onclick = function () { setMode('gen'); };
+  $('tabDraw').onclick = function () { setMode('draw'); };
+  $('btnGen').onclick = generate;
+  $('btnReplay').onclick = replay;
+  $('btnNewSeed').onclick = function () { $('seed').value = Math.floor(Math.random() * 100000); generate(); };
+  $('btnScore').onclick = scoreDrawn;
+  $('btnClear').onclick = function () { drawn = []; showStats(drawn, null); drawHint(); redraw(); };
+  function toggleJson() { $('jsonBox').classList.toggle('show'); }
+  $('btnJson').onclick = toggleJson; $('btnJson2').onclick = toggleJson;
+  $('btnCopy').onclick = function () { if (navigator.clipboard && lastJson) navigator.clipboard.writeText(JSON.stringify(lastJson, null, 2)); };
+  ['action', 'style', 'persona'].forEach(function (id) { $(id).onchange = function () { if (path.length || mode === 'gen') generate(); }; });
+  window.addEventListener('resize', redraw);
+
+  setMode('gen');
+  generate();
+})();
+</script>
+</body>
+</html>
