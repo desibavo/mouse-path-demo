@@ -314,6 +314,44 @@
     font-size: 14px;
     width: 100%;
   }
+  .seedGroup {
+    display: grid;
+    grid-template-columns: minmax(70px, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+    grid-column: span 2;
+  }
+  .lockSeed {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    min-height: 41px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: border-color .15s, color .15s;
+  }
+  .lockSeed input[type=checkbox] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--cyan);
+    flex: none;
+  }
+  .lockSeed:has(input:checked) {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: #102a43;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, .25) inset;
+  }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .actions button { flex: 1 1 130px; }
 
@@ -480,9 +518,12 @@
       <option>5</option><option>6</option><option>7</option><option>8</option>
     </select>
   </label>
+  <div class="seedGroup">
   <label>Seed
     <input id="seed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
+  <label class="lockSeed" for="lockSeed"><input id="lockSeed" type="checkbox">Lock Seed</label>
+  </div>
 </div>
 
 <div id="typeControls" class="controls hidden">
@@ -502,9 +543,12 @@
       <option value="false">off (clean)</option>
     </select>
   </label>
+  <div class="seedGroup">
   <label>Seed
     <input id="typeSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
+  <label class="lockSeed" for="lockTypeSeed"><input id="lockTypeSeed" type="checkbox">Lock Seed</label>
+  </div>
 </div>
 
 <div id="scrollControls" class="controls hidden">
@@ -536,9 +580,12 @@
       <option value="long">long (~1800 ms)</option>
     </select>
   </label>
+  <div class="seedGroup">
   <label>Seed
     <input id="scrollSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
+  <label class="lockSeed" for="lockScrollSeed"><input id="lockScrollSeed" type="checkbox">Lock Seed</label>
+  </div>
 </div>
 
 <div id="sessionControls" class="controls hidden">
@@ -561,9 +608,12 @@
       <option>5</option><option>6</option><option>7</option><option>8</option>
     </select>
   </label>
+  <div class="seedGroup">
   <label>Seed
     <input id="sessSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
+  <label class="lockSeed" for="lockSessSeed"><input id="lockSessSeed" type="checkbox">Lock Seed</label>
+  </div>
 </div>
 
 <div class="actions" id="genActions">
@@ -642,6 +692,19 @@
   var sessData = null;
   var rafId = 0;
   var lastJson = "";
+
+  function nextSeed(inputId, lockId) {
+    var el = $(inputId);
+    if (lockId && $(lockId).checked) {
+      var v = parseInt(el.value, 10);
+      return (isFinite(v) && v >= 0) ? v : 37;
+    }
+    var prev = parseInt(el.value, 10);
+    var s;
+    do { s = Math.floor(Math.random() * 999999) + 1; } while (s === prev);
+    el.value = String(s);
+    return s;
+  }
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -838,7 +901,7 @@
       sy: Math.round(startPt[1]),
       ex: Math.round(endPt[0]),
       ey: Math.round(endPt[1]),
-      seed: Number($("seed").value || 37)
+      seed: nextSeed("seed", "lockSeed")
     };
     if ($("style").value) body.style = $("style").value;
     if ($("persona").value) body.persona = Number($("persona").value);
@@ -992,7 +1055,7 @@
       text: text,
       wpm: Number($("typeSpeed").value),
       typos: $("typeTypos").value === "true",
-      seed: Number($("typeSeed").value || 37)
+      seed: nextSeed("typeSeed", "lockTypeSeed")
     };
     $("typeStatus").textContent = "Generating real typing timing...";
     try {
@@ -1107,7 +1170,7 @@
       ticks: Number($("scrollTicks").value),
       bursts: Number($("scrollBursts").value),
       read_pause: $("scrollPause").value,
-      seed: Number($("scrollSeed").value || 37)
+      seed: nextSeed("scrollSeed", "lockScrollSeed")
     };
     $("scrollStatus").textContent = "Generating scroll bursts...";
     try {
@@ -1284,7 +1347,7 @@
     var body = {
       text: $("sessText").value.trim() || "Mouse Path Demo",
       style: $("sessStyle").value,
-      seed: Number($("sessSeed").value || 37)
+      seed: nextSeed("sessSeed", "lockSessSeed")
     };
     if ($("sessPersona").value) body.persona = Number($("sessPersona").value);
     $("hint").textContent = "Generating 6-step real session...";
@@ -1402,7 +1465,7 @@
 
   $("btnGen").onclick = runGen;
   $("btnReplay").onclick = playGen;
-  $("btnNewSeed").onclick = function() { $("seed").value = Math.floor(Math.random() * 99999) + 1; runGen(); };
+  $("btnNewSeed").onclick = function() { if ($("lockSeed").checked) $("seed").value = nextSeed("seed", ""); runGen(); };
   $("btnJson").onclick = toggleJson;
 
   $("btnScore").onclick = runScore;
@@ -1411,17 +1474,17 @@
 
   $("btnTypeRun").onclick = runTyping;
   $("btnTypeReplay").onclick = playTyping;
-  $("btnTypeSeed").onclick = function() { $("typeSeed").value = Math.floor(Math.random() * 99999) + 1; runTyping(); };
+  $("btnTypeSeed").onclick = function() { if ($("lockTypeSeed").checked) $("typeSeed").value = nextSeed("typeSeed", ""); runTyping(); };
   $("btnJsonType").onclick = toggleJson;
 
   $("btnScrollRun").onclick = runScroll;
   $("btnScrollReplay").onclick = playScroll;
-  $("btnScrollSeed").onclick = function() { $("scrollSeed").value = Math.floor(Math.random() * 99999) + 1; runScroll(); };
+  $("btnScrollSeed").onclick = function() { if ($("lockScrollSeed").checked) $("scrollSeed").value = nextSeed("scrollSeed", ""); runScroll(); };
   $("btnJsonScroll").onclick = toggleJson;
 
   $("btnSessRun").onclick = runSession;
   $("btnSessReplay").onclick = playSession;
-  $("btnSessSeed").onclick = function() { $("sessSeed").value = Math.floor(Math.random() * 99999) + 1; runSession(); };
+  $("btnSessSeed").onclick = function() { if ($("lockSessSeed").checked) $("sessSeed").value = nextSeed("sessSeed", ""); runSession(); };
   $("btnJsonSess").onclick = toggleJson;
 
   $("btnCopy").onclick = function() {
