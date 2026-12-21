@@ -1289,7 +1289,9 @@
       var focused = false;
       var scrollPx = 0;
       var submitted = false;
-      var ptrX = 110, ptrY = 420;
+      var sinfo = sessData.info || {};
+      var ptrX = typeof sinfo.start_x === "number" ? sinfo.start_x : 110;
+      var ptrY = typeof sinfo.start_y === "number" ? sinfo.start_y : 420;
       var trail = [];
       var ripples = [];
 
@@ -1343,7 +1345,18 @@
     rafId = requestAnimationFrame(frame);
   }
 
+  function resetSessionView() {
+    stopAnim();
+    sessData = null;
+    updateChecklist(null, new Set());
+    drawSessionForm("", false, 0, false);
+    drawPointer(110, 420);
+  }
+
+  var sessRunId = 0;
   async function runSession() {
+    var myRun = ++sessRunId;
+    resetSessionView();
     var body = {
       text: $("sessText").value.trim() || "Mouse Path Demo",
       style: $("sessStyle").value,
@@ -1359,6 +1372,7 @@
       });
       var data = await r.json();
       if (!r.ok) throw new Error(data.error || "Session request failed");
+      if (myRun !== sessRunId) return;
       sessData = data;
       var info = data.info || {};
       setStats(
@@ -1376,6 +1390,7 @@
       $("hint").textContent = "Watching full 6-step session: move, click, type, scroll, and submit.";
       playSession();
     } catch (e) {
+      if (myRun !== sessRunId) return;
       $("hint").innerHTML = '<span class="err">' + e.message + '</span>';
     }
   }
@@ -1415,7 +1430,7 @@
     } else if (m === "scroll") {
       if (!scrollData) runScroll(); else playScroll();
     } else if (m === "session") {
-      if (!sessData) runSession(); else playSession();
+      if (!sessData || !$("lockSessSeed").checked) runSession(); else playSession();
     }
   }
 
