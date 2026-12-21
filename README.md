@@ -7,7 +7,7 @@ Mouse Path makes pointer moves that look like a real person made them.
 - The path is **curved**, not a straight line.
 - The speed **changes**: slow at the start, faster in the middle, slow again near the end.
 - Near the end there can be a **small correction**, like a real hand.
-- It can also **click, drag, scroll and type** with natural timing.
+- It can also **click, drag, hover, scroll and type** with natural timing.
 - It can **score** any path and say how close it is to a real person's move.
 
 Every picture below is real output from Mouse Path.
@@ -17,18 +17,22 @@ Every picture below is real output from Mouse Path.
 | Feature | What it does |
 |---|---|
 | Pointer curves | Curved paths between two points, with a natural shape |
-| Speed profiles | Speed goes up and down like a real hand, shown by color (blue = slow, red = fast) |
+| Speed profiles & heatmap | Speed goes up and down like a real hand, shown in high-contrast color (blue = slow, red = fast) |
 | Actions | Move, click, double-click, right-click, drag & drop, hover |
 | Styles | Slow, Careful, Normal, Fast, Gamer |
 | Personas | 8 personas; each one moves in its own steady way |
 | Overshoot & micro-corrections | Goes a little past a small target, then corrects onto it |
 | Distance scaling | Short, medium and long moves each get a natural time |
-| Scrolling | Wheel bursts of different lengths, with reading pauses |
-| Typing rhythm | Key timing changes, with pauses between words |
+| Hover drift & micro-tremor | Subtle resting-hand motion while hovering on a button |
+| Drag & drop / selection | Press-and-hold dwell, curved drag path, and clean release |
+| Multi-target sequences | Continuous moves across multiple targets with natural pauses |
+| Click timing anatomy | Distinct approach, press-hold dwell, and double-click gap timing |
+| Scrolling & reading pauses | Wheel bursts of different lengths, with reading pauses |
+| Typing rhythm | Key timing changes, with pauses between words and typo fixes |
 | Multi-step sessions | Move, click, type, scroll and click again as one steady person |
 | Realism scoring | A score from 0 to 100% and a label: human-like, unclear or machine-like |
-| Seeds | The same seed always gives the same path |
-| Live tester & API | Try paths and scores in the web demo, or call the demo API |
+| Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
+| 5-tab live tester & API | Test paths, scoring, typing, scrolling, and full sessions live |
 
 ## Straight line vs Mouse Path
 
@@ -115,24 +119,72 @@ The **same seed** with the same settings always gives the **exact same path**.
 
 ![Seeds](media/12-seeds.gif)
 
+## Hover drift and micro-tremor
+
+A real hand resting on a button never freezes to a single pixel.
+Mouse Path creates subtle organic drift inside the target area while hovering.
+
+![Hover drift and micro-tremor](media/13-hover-drift.gif)
+
+## Drag and drop selection
+
+A drag is more than a line: it starts with a press-and-hold dwell, follows a curved arc, slows near the drop zone, and releases cleanly.
+
+![Drag and drop selection](media/14-drag-select.gif)
+
+## Multi-target sequence
+
+Moving across several buttons on a screen creates varied arc heights, distances, and natural pauses between each click.
+
+![Multi-target sequence](media/15-multi-target.gif)
+
+## Speed and acceleration heatmap
+
+Real pointer motion forms a smooth bell-shaped speed curve — slow start, high peak in the middle, slow landing — instead of a flat robotic line.
+
+![Speed and acceleration heatmap](media/16-speed-curve.gif)
+
+## Click timing anatomy
+
+Single-click, double-click, and right-click each have their own real millisecond timing across approach, press-hold dwell, and inter-click gap.
+
+![Click timing anatomy](media/17-dwell-clicks.gif)
+
+## Batch variety (20 unique runs)
+
+Twenty real runs between the same start and target points fan out with natural organic spread — never repeating the exact same path twice.
+
+![Batch variety across 20 runs](media/18-batch-variety.gif)
+
 ## What you can test
 
-The file [index.html](index.html) is the interactive web demo. It has three parts.
+The file [index.html](index.html) is the interactive web demo. It has five live tabs:
 
-**Generate Path**
+**1. Generate Path**
 1. Tap or click a start point, then an end point. Or just press **Generate Path**.
-2. Watch the path play with a moving pointer. The trail color shows speed.
-3. Change **Action** (move, click, double click, drag), **Style** (slow, careful, normal, fast, gamer), **Persona** (1 to 8) and **Seed**.
+2. Watch the path play with a moving pointer. The high-contrast trail color shows speed.
+3. Change **Action** (move, click, double click, right click, drag, hover), **Style** (slow, careful, normal, fast, gamer), **Persona** (1 to 8) and **Seed**.
 4. Press **Replay** to watch again, or **New Seed** for a new path.
 
-**Draw & Score**
+**2. Draw & Score**
 1. Switch to **Draw & Score**.
 2. Draw a path with your mouse or finger in one stroke.
-3. Press **Score Path** to see your score.
+3. Press **Score Path** to see your live score and label.
 
-**Raw JSON** shows the real request and the real answer from the demo service, next to the picture.
+**3. Typing**
+1. Switch to **Typing** and enter any text up to 120 characters.
+2. Pick speed (slow, normal, fast), typos (on or off), and a seed.
+3. Watch character-by-character typing with key-gap rhythm bars and live typo fixes.
 
-The stats show the number of points, the time in ms, the distance in px, the realism score and a label.
+**4. Scrolling**
+1. Switch to **Scrolling** and pick direction (down or up), amount per burst, number of bursts, and reading pause length.
+2. Watch the preview article scroll in bursts with a live reading-pause countdown.
+
+**5. Full Session**
+1. Switch to **Full Session**, pick text, style, persona, and seed.
+2. Watch a complete 6-step workflow play live: move to input, click, type, move to preview, scroll & read, and click submit.
+
+**Raw JSON** works on all five tabs and shows the real request and the real answer from the demo service next to every visual.
 
 ### Demo API
 
@@ -141,28 +193,29 @@ Only these calls are open:
 | Call | What it does |
 |---|---|
 | `GET api/health` | says if the service is up |
-| `GET` or `POST api/generate` | makes a path; options: `action`, `sx`, `sy`, `ex`, `ey`, `seed`, `style`, `persona` |
+| `GET` or `POST api/generate` | makes a path; actions: `move`, `click`, `double`, `right_click`, `drag`, `hover` |
 | `POST api/score` | scores a path |
+| `POST api/type` | generates realistic typing timing for text up to 120 characters |
+| `POST api/scroll` | generates multi-burst wheel scrolling with reading pauses |
+| `POST api/session` | generates a complete 6-step form session (move, click, type, scroll, submit) |
 
 Make a path:
 
 ```sh
-curl -X POST api/generate -H "Content-Type: application/json"   -d '{"action": "move", "sx": 100, "sy": 100, "ex": 700, "ey": 400, "seed": 37}'
-```
-
-The answer is a list of events. Each event has a time `t` in ms and a position `x`, `y`:
-
-```json
-{"events": [{"t": 0, "type": "move", "x": 100, "y": 100}, {"t": 8, "type": "move", "x": 103, "y": 101}], "info": {"action": "move", "n_moves": 52, "duration_ms": 630}}
+curl -X POST api/generate -H "Content-Type: application/json" -d '{"action": "move", "sx": 100, "sy": 100, "ex": 700, "ey": 400, "seed": 37}'
 ```
 
 Score a path:
 
 ```sh
-curl -X POST api/score -H "Content-Type: application/json"   -d '{"points": [[100, 100], [250, 190], [420, 260], [560, 330], [700, 400]], "times": [0, 120, 260, 410, 600]}'
+curl -X POST api/score -H "Content-Type: application/json" -d '{"points": [[100, 100], [250, 190], [420, 260], [560, 330], [700, 400]], "times": [0, 120, 260, 410, 600]}'
 ```
 
-The answer has a `score` from 0 to 1 and a `label`.
+Generate typing timing:
+
+```sh
+curl -X POST api/type -H "Content-Type: application/json" -d '{"text": "Hello world", "wpm": 68, "typos": true, "seed": 37}'
+```
 
 Limits: each visitor can make about 30 calls per minute. More gets "too many requests".
 A request can be at most 64 KB. Any other address answers "not found".
