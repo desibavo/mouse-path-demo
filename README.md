@@ -31,6 +31,7 @@ Every picture below is real output from Mouse Path.
 | Typing rhythm | Key timing changes, with pauses between words and typo fixes |
 | Multi-step sessions | Move, click, type, scroll and click again as one steady person |
 | Realism scoring | A score from 0 to 100% and a label: human-like, unclear or machine-like |
+| Real human vs Mouse Path | Mean scores over 3,000 cases: real human, Mouse Path and straight line side by side |
 | Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
 | 5-tab live tester & API | Test paths, scoring, typing, scrolling, and full sessions live |
 
@@ -110,6 +111,24 @@ A Mouse Path scores about **100% (human-like)**.
 A straight line or a jittery line scores close to **0% (machine-like)**.
 
 ![Realism scoring](media/11-scoring.gif)
+
+## Real human vs Mouse Path (3,000 cases)
+
+Mouse Path was compared with real human moves and with a plain straight line.
+Each case used the same start and end for all three: a real human move, a Mouse Path move, and a straight line.
+The score goes from 0.00 (machine-like) to 1.00 (human-like). 1,000 cases for each source:
+
+![Real human vs Mouse Path vs Straight line](media/19-real-vs-mouse-path.gif)
+
+| Source (1,000 cases each) | Real human | Mouse Path | Straight line | Gap (real minus Mouse Path) | Closeness, real vs Mouse Path (ROC-AUC) |
+|---|---:|---:|---:|---:|---:|
+| Desktop | 0.875 | 0.865 | 0.202 | +0.010 | 0.511 |
+| Web pages | 0.919 | 0.928 | 0.168 | -0.009 | 0.508 |
+| Search pages | 0.870 | 0.938 | 0.192 | -0.068 | 0.418 |
+
+- The numbers are mean scores. Mouse Path scores almost the same as real human moves, and far above the straight line.
+- A closeness (ROC-AUC) of 0.50 means real human moves and Mouse Path can barely be told apart. Real vs straight line: 0.976 (desktop) and 0.997 (web pages), so a straight line is easily spotted.
+- Gap by distance (desktop): +0.010 (20-99 px), +0.017 (100-299 px), +0.009 (300-699 px), -0.020 (700-1500 px).
 
 ## Seeds
 
