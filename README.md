@@ -117,6 +117,9 @@ A seed is a number that controls the result.
 The **same seed** with the same settings always gives the **exact same path**.
 **Different seeds** give different, natural paths.
 
+On the demo page, every run picks a **fresh random seed** by default, so you see a new path each time.
+Tick **Lock Seed** to repeat the exact same seed.
+
 ![Seeds](media/12-seeds.gif)
 
 ## Hover drift and micro-tremor
@@ -158,13 +161,16 @@ Twenty real runs between the same start and target points fan out with natural o
 
 ## What you can test
 
-The file [index.html](index.html) is the interactive web demo. It has five live tabs:
+The file [index.html](index.html) is the interactive web demo. It has five live tabs.
+
+**Seeds on the demo page:** by default, every run picks a **fresh random seed**, so you see a new path (or new typing, scrolling or session) each time. Tick **Lock Seed** next to the Seed box to repeat the exact same seed. **New Seed** also gives a new path.
 
 **1. Generate Path**
 1. Tap or click a start point, then an end point. Or just press **Generate Path**.
 2. Watch the path play with a moving pointer. The high-contrast trail color shows speed.
 3. Change **Action** (move, click, double click, right click, drag, hover), **Style** (slow, careful, normal, fast, gamer), **Persona** (1 to 8) and **Seed**.
 4. Press **Replay** to watch again, or **New Seed** for a new path.
+5. Every new run uses a fresh seed, unless **Lock Seed** is ticked.
 
 **2. Draw & Score**
 1. Switch to **Draw & Score**.
@@ -173,51 +179,257 @@ The file [index.html](index.html) is the interactive web demo. It has five live 
 
 **3. Typing**
 1. Switch to **Typing** and enter any text up to 120 characters.
-2. Pick speed (slow, normal, fast), typos (on or off), and a seed.
+2. Pick speed (slow ~42 WPM, normal ~68 WPM, fast ~105 WPM), typos (on or off), and a seed.
 3. Watch character-by-character typing with key-gap rhythm bars and live typo fixes.
+4. Every run uses a fresh seed, unless **Lock Seed** is ticked.
 
 **4. Scrolling**
-1. Switch to **Scrolling** and pick direction (down or up), amount per burst, number of bursts, and reading pause length.
+1. Switch to **Scrolling** and pick direction (down or up), amount per burst (light 4, medium 8, deep 14 ticks), number of bursts (1 to 4), and reading pause length (short, normal, long).
 2. Watch the preview article scroll in bursts with a live reading-pause countdown.
+3. Every run uses a fresh seed, unless **Lock Seed** is ticked.
 
 **5. Full Session**
 1. Switch to **Full Session**, pick text, style, persona, and seed.
 2. Watch a complete 6-step workflow play live: move to input, click, type, move to preview, scroll & read, and click submit.
+3. Before each run, the page clears the old session (input text, scroll, "Submitted!" badge and checklist).
+4. Every run uses a fresh seed, unless **Lock Seed** is ticked. Each seed also starts the pointer at its own spot in the lower-left of the form, so a new seed changes both the timing and the starting position.
+5. Opening the **Full Session** tab starts a fresh run (unless **Lock Seed** is ticked; then it replays the same session).
 
 **Raw JSON** works on all five tabs and shows the real request and the real answer from the demo service next to every visual.
 
 ### Demo API
 
-Only these calls are open:
+The demo page calls these addresses on the same demo service. Only these calls are open. Send `POST` bodies as JSON (`Content-Type: application/json`).
 
-| Call | What it does |
-|---|---|
-| `GET api/health` | says if the service is up |
-| `GET` or `POST api/generate` | makes a path; actions: `move`, `click`, `double`, `right_click`, `drag`, `hover` |
-| `POST api/score` | scores a path |
-| `POST api/type` | generates realistic typing timing for text up to 120 characters |
-| `POST api/scroll` | generates multi-burst wheel scrolling with reading pauses |
-| `POST api/session` | generates a complete 6-step form session (move, click, type, scroll, submit) |
+The examples below use paths like `api/generate`. Run them against the live demo address.
 
-Make a path:
+| Call | What it does | Options |
+|---|---|---|
+| `GET api/health` | says if the service is up | none |
+| `GET api/generate` | makes a path; options go in the address, for example `api/generate?action=move&seed=37` | same as `POST` |
+| `POST api/generate` | makes a path | `action`, `sx`, `sy`, `ex`, `ey`, `style`, `persona`, `seed` (plus `button`, `idle_ms` for hover time) |
+| `POST api/score` | scores a path | `points` + `times`, or `events` |
+| `POST api/type` | makes typing timing for text up to 120 characters | `text`, `wpm`, `typos`, `style`, `persona`, `seed` |
+| `POST api/scroll` | makes wheel scrolling in bursts with reading pauses | `ticks`, `down`, `bursts`, `read_pause`, `seed` |
+| `POST api/session` | makes a complete 6-step form session | `text`, `style`, `persona`, `seed` |
+
+Every answer has a list of `events`. Each event has a time `t` in milliseconds from the start. Most answers also have an `info` summary.
+
+#### 1. Health: `GET api/health`
+
+```sh
+curl api/health
+```
+
+Real answer:
+
+```json
+{"status": "ok", "service": "mouse-path demo"}
+```
+
+If the demo service is down, the answer is `502` with `{"status": "down"}`.
+
+#### 2. Generate a path: `GET` or `POST api/generate`
+
+| Option | Values | Default |
+|---|---|---|
+| `action` | `move`, `click`, `double`, `right_click`, `drag`, `hover` (also accepts `wheel`, `scroll`, `type`, `idle`) | `move` |
+| `sx`, `sy` | start point, numbers from -10000 to 10000 | `200`, `200` |
+| `ex`, `ey` | end point, numbers from -10000 to 10000 | `900`, `500` |
+| `style` | `slow`, `careful`, `normal`, `fast`, `gamer` | normal speed |
+| `persona` | a number; the demo page offers 1 to 8 | none |
+| `seed` | whole number from 0 to 2147483647; same seed = same path | fixed default |
+| `button` | `left` or `right` | `left` |
+| `idle_ms` | hover drift time, 50 to 5000 ms (only for `hover`) | `900` |
+
+With `GET`:
+
+```sh
+curl "api/generate?action=move&sx=100&sy=100&ex=700&ey=400&seed=37"
+```
+
+With `POST`:
 
 ```sh
 curl -X POST api/generate -H "Content-Type: application/json" -d '{"action": "move", "sx": 100, "sy": 100, "ex": 700, "ey": 400, "seed": 37}'
 ```
 
-Score a path:
+Both give the same real answer (shortened: first 2 of 52 events shown):
+
+```json
+{
+  "events": [
+    {"t": 0, "type": "move", "x": 100, "y": 100},
+    {"t": 8, "type": "move", "x": 103, "y": 101}
+  ],
+  "info": {"action": "move", "protect": "normal", "overshoot": false, "final_correction": false, "n_moves": 52, "duration_ms": 630}
+}
+```
+
+The last event is `{"t": 630, "type": "move", "x": 700, "y": 400}`, so the path ends on the target after 630 ms.
+
+Other actions add button events:
+- `click`: a `down` and an `up` event at the end, for example `{"t": 778, "type": "down", "x": 700, "y": 400, "button": "left"}`.
+- `double`: two `down` / `up` pairs.
+- `right_click`: like `click`, but with `"button": "right"`.
+- `drag`: starts with `down` at the start point and ends with `up` at the end point.
+- `hover`: moves to the target, then small drift moves marked `"phase": "hover"`. Its `info` has `move_ms`, `idle_ms`, `duration_ms`.
+
+With a style or persona, for example `{"action": "move", "sx": 100, "sy": 100, "ex": 700, "ey": 400, "seed": 37, "style": "careful"}`, the real `info` was:
+
+```json
+{"action": "move", "protect": "normal", "style": "careful", "n_moves": 130, "duration_ms": 1931}
+```
+
+#### 3. Score a path: `POST api/score`
+
+Send one of:
+- `points`: a list of `[x, y]` points, together with `times`: a list of times in ms, same length as `points`.
+- `events`: a list of events like the ones `api/generate` returns.
+
+No other fields are allowed.
 
 ```sh
 curl -X POST api/score -H "Content-Type: application/json" -d '{"points": [[100, 100], [250, 190], [420, 260], [560, 330], [700, 400]], "times": [0, 120, 260, 410, 600]}'
 ```
 
-Generate typing timing:
+Real answer (a straight line at even speed):
+
+```json
+{"score": 0.00574317210863683, "label": "machine-like", "moves": 1, "events": 5, "per_move": [{"start": 0, "end": 600, "events": 5, "score": 0.00574317210863683}]}
+```
+
+Scoring the Mouse Path from the example above (its 52 events sent as `events`) gives the real answer:
+
+```json
+{"score": 0.999999999997844, "label": "human-like", "moves": 1, "events": 52, "per_move": [{"start": 0, "end": 630, "events": 52, "score": 0.999999999997844}]}
+```
+
+`score` goes from 0 to 1 (0% to 100%). `label` is `human-like`, `unclear` or `machine-like`.
+
+#### 4. Typing: `POST api/type`
+
+| Option | Values | Default |
+|---|---|---|
+| `text` | text, 1 to 120 characters | `Hello! Testing natural typing rhythm.` |
+| `wpm` | typing speed, 20 to 140 | normal speed |
+| `typos` | `true` = typos that get fixed, `false` = clean | off |
+| `style` | `slow`, `careful`, `normal`, `fast`, `gamer` | none |
+| `persona` | a number | none |
+| `seed` | whole number from 0 to 2147483647 | `37` |
 
 ```sh
 curl -X POST api/type -H "Content-Type: application/json" -d '{"text": "Hello world", "wpm": 68, "typos": true, "seed": 37}'
 ```
 
-Limits: each visitor can make about 30 calls per minute. More gets "too many requests".
-A request can be at most 64 KB. Any other address answers "not found".
+Real answer (shortened: first 6 of 24 key events shown):
+
+```json
+{
+  "events": [
+    {"t": 0, "type": "down", "key": "Shift"},
+    {"t": 452, "type": "down", "key": "H"},
+    {"t": 510, "type": "up", "key": "H"},
+    {"t": 563, "type": "up", "key": "Shift"},
+    {"t": 567, "type": "down", "key": "e"},
+    {"t": 661, "type": "up", "key": "e"}
+  ],
+  "info": {"action": "type", "n_keys": 12, "backspaces": 0, "duration_ms": 2079}
+}
+```
+
+Each key has a `down` and an `up` event. `backspaces` counts typo fixes.
+
+#### 5. Scrolling: `POST api/scroll`
+
+| Option | Values | Default |
+|---|---|---|
+| `ticks` | wheel steps per burst, 1 to 20 | `6` |
+| `down` | `true` = scroll down, `false` = scroll up | `true` |
+| `bursts` | number of bursts, 1 to 4 | `3` |
+| `read_pause` | `short` (~600 ms), `normal` (~1100 ms), `long` (~1800 ms) | `normal` |
+| `seed` | whole number from 0 to 2147483647 | `37` |
+
+```sh
+curl -X POST api/scroll -H "Content-Type: application/json" -d '{"ticks": 6, "down": true, "bursts": 3, "read_pause": "normal", "seed": 37}'
+```
+
+Real answer (shortened: first 2 wheel events and the 4 pause events shown, out of 22 events):
+
+```json
+{
+  "events": [
+    {"t": 0.0, "type": "wheel", "x": 450, "y": 260, "delta": -120, "burst": 1},
+    {"t": 38.0, "type": "wheel", "x": 450, "y": 260, "delta": -120, "burst": 1},
+    {"t": 124.0, "type": "pause_start", "duration_ms": 1197.0, "burst": 1},
+    {"t": 1321.0, "type": "pause_end", "burst": 1},
+    {"t": 1756.0, "type": "pause_start", "duration_ms": 974.0, "burst": 2},
+    {"t": 2730.0, "type": "pause_end", "burst": 2}
+  ],
+  "bursts": [
+    {"burst": 1, "ticks": 6, "start_ms": 0.0, "scroll_ms": 124.0, "read_ms": 1197.0},
+    {"burst": 2, "ticks": 6, "start_ms": 1321.0, "scroll_ms": 435.0, "read_ms": 974.0},
+    {"burst": 3, "ticks": 6, "start_ms": 2730.0, "scroll_ms": 1371.0, "read_ms": 0.0}
+  ],
+  "info": {"action": "scroll", "direction": "down", "bursts": 3, "ticks_per_burst": 6, "total_ticks": 18, "reading_ms": 2171.0, "duration_ms": 4101.0}
+}
+```
+
+`delta` is `-120` for down and `120` for up. `burst` says which burst an event belongs to.
+
+#### 6. Full session: `POST api/session`
+
+| Option | Values | Default |
+|---|---|---|
+| `text` | text to type, 1 to 60 characters | `Mouse Path Demo` |
+| `style` | `slow`, `careful`, `normal`, `fast`, `gamer` | normal speed |
+| `persona` | a number | none |
+| `seed` | whole number from 0 to 2147483647; also picks the starting pointer spot | `37` |
+
+The session always has 6 steps: move to input, click input, type text, move to preview, scroll & read, move & click submit. The starting pointer spot depends on the seed (same seed = same start). For seed 37 it is (210, 441); for seed 1 it is (181, 453).
+
+```sh
+curl -X POST api/session -H "Content-Type: application/json" -d '{"text": "Mouse Path Demo", "seed": 37}'
+```
+
+Real answer (shortened: first 2 of 570 events shown; all 6 steps shown):
+
+```json
+{
+  "steps": [
+    {"id": "move_input", "label": "Move to input", "start_ms": 0.0, "end_ms": 1140.0, "duration_ms": 1140.0, "n_events": 114},
+    {"id": "click_input", "label": "Click input", "start_ms": 1360.0, "end_ms": 1602.0, "duration_ms": 242.0, "n_events": 9},
+    {"id": "type_text", "label": "Type text", "start_ms": 1822.0, "end_ms": 5540.0, "duration_ms": 3718.0, "n_events": 36},
+    {"id": "move_card", "label": "Move to preview", "start_ms": 5760.0, "end_ms": 10758.0, "duration_ms": 4998.0, "n_events": 306},
+    {"id": "scroll_read", "label": "Scroll & read", "start_ms": 10978.0, "end_ms": 11415.0, "duration_ms": 437.0, "n_events": 6},
+    {"id": "submit", "label": "Move & click submit", "start_ms": 11835.0, "end_ms": 13246.0, "duration_ms": 1411.0, "n_events": 99}
+  ],
+  "events": [
+    {"t": 0.0, "type": "move", "x": 210, "y": 441, "step": "move_input"},
+    {"t": 8.0, "type": "move", "x": 216, "y": 437, "step": "move_input"}
+  ],
+  "info": {"action": "session", "n_steps": 6, "n_events": 570, "backspaces": 0, "duration_ms": 13246.0, "seed": 37, "start_x": 210, "start_y": 441}
+}
+```
+
+Each event has a `step` name that matches a step `id`.
+
+#### Answers and limits
+
+| Code | Meaning | Example answer |
+|---|---|---|
+| `200` | OK | the JSON answers above |
+| `400` | bad option or bad JSON | `{"error": "unknown option: foo"}`, `{"error": "style must be one of slow, careful, normal, fast, gamer"}`, `{"error": "text can be at most 120 characters"}` |
+| `404` | address is not open | `{"error": "not found"}` |
+| `405` | wrong method for this address (for example `GET api/score`) | `{"error": "method not allowed"}` |
+| `413` | request body bigger than 64 KB | `{"error": "request body too large (limit 64 KB)"}` |
+| `429` | too many calls from one visitor | `{"error": "too many requests, please slow down", "retry_after_s": 1}` |
+
+Limits:
+- Each visitor can make up to **120 calls per minute**, with short bursts of up to **60 calls** at once. More gets `429` "too many requests".
+- A request body can be at most **64 KB**.
+- Text can be at most **120 characters** for `api/type` and **60 characters** for `api/session`.
+- Scrolling: **1 to 20** ticks per burst, **1 to 4** bursts.
+- Any other address answers "not found".
 
 The live demo is for testing by a few people. It may be restarted from time to time.
