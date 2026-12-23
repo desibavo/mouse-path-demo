@@ -2,6 +2,15 @@
 
 # Mouse Path — Live Demo
 
+> **Please note: this repository is only the public live demo.** It is a small part of Mouse Path that you can try in the browser.
+>
+> **The full Mouse Path repository is private** and has many more features:
+> - native libraries in **4 languages: Python, JavaScript/TypeScript, Rust and Go**
+> - a **command line (CLI)**, an **HTTP API server** and **Docker** images
+> - the full set of features made from real recordings: **laptop trackpad** (`style="trackpad"`), **125 / 500 / 1000 Hz mouse polling clocks** (`poll_hz`), **phone touch** (`tap`, `long_press`, `swipe`, `flick_scroll`), **tablet pen with pressure and tilt**, **accessibility and tremor profiles**, **2-step drag**, **persona files**, and **the same seeds giving the same result in every language**
+>
+> The pictures in the section "More in the full Mouse Path" below come from the full private Mouse Path. The live demo page and its API here offer the features listed under "What you can test".
+
 Mouse Path makes pointer moves that look like a real person made them.
 
 - The path is **curved**, not a straight line.
@@ -19,7 +28,7 @@ Every picture below is real output from Mouse Path.
 | Pointer curves | Curved paths between two points, with a natural shape |
 | Speed profiles & heatmap | Speed goes up and down like a real hand, shown in high-contrast color (blue = slow, red = fast) |
 | Actions | Move, click, double-click, right-click, drag & drop, hover |
-| Styles | Slow, Careful, Normal, Fast, Gamer |
+| Styles | Slow, Careful, Normal, Fast, Gamer in this demo; the full Mouse Path also has Trackpad |
 | Personas | 8 personas; each one moves in its own steady way |
 | Overshoot & micro-corrections | Goes a little past a small target, then corrects onto it |
 | Distance scaling | Short, medium and long moves each get a natural time |
@@ -34,6 +43,7 @@ Every picture below is real output from Mouse Path.
 | Real human vs Mouse Path | Mean scores over 3,000 cases: real human, Mouse Path and straight line side by side |
 | Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
 | 5-tab live tester & API | Test paths, scoring, typing, scrolling, and full sessions live |
+| Full Mouse Path only (private) | Laptop trackpad, 125 / 500 / 1000 Hz polling, phone touch, tablet pen, accessibility and tremor profiles, 2-step drag, persona files, libraries in Python, JS, Rust and Go, CLI, HTTP API server, Docker |
 
 ## Straight line vs Mouse Path
 
@@ -52,7 +62,7 @@ Each action has its own natural timing, like the gap between two clicks.
 
 ## Speed styles
 
-Pick a style: **Slow**, **Careful**, **Normal**, **Fast** or **Gamer**.
+Pick a style: **Slow**, **Careful**, **Normal**, **Fast** or **Gamer**. The full Mouse Path also has **Trackpad**.
 Slow and Careful take more time. Fast and Gamer are quicker.
 Every style still keeps a natural speed pattern.
 
@@ -177,6 +187,36 @@ Single-click, double-click, and right-click each have their own real millisecond
 Twenty real runs between the same start and target points fan out with natural organic spread — never repeating the exact same path twice.
 
 ![Batch variety across 20 runs](media/18-batch-variety.gif)
+
+## More in the full Mouse Path
+
+These pictures are real output of the full private Mouse Path, with fixed seeds.
+The live demo page and API in this repository do not offer these options; they are shown here so you can see them.
+
+### Laptop trackpad
+
+`style="trackpad"` makes moves like a finger on a laptop trackpad: a little slower and straighter than the default mouse, with less overshoot.
+
+![Default mouse vs laptop trackpad](media/20-trackpad.gif)
+
+### Mouse polling rates: 125 Hz, 500 Hz and 1000 Hz
+
+`poll_hz` reads the same move the way a mouse reports it: about every 8 ms at 125 Hz, every 2 ms at 500 Hz and every 1 ms at 1000 Hz.
+
+![Polling rates 125 Hz, 500 Hz and 1000 Hz](media/21-polling.gif)
+
+### Phone touch and tablet pen
+
+Phone touch makes `swipe`, `tap` and `flick_scroll` gestures with timing from real phone recordings.
+The tablet pen adds real pen pressure (shown by the stroke width) and tilt (shown by the dial).
+
+![Phone touch and tablet pen](media/22-touch-pen.gif)
+
+### Accessibility and tremor profiles
+
+`accessibility` shows how a motor impairment can change pointing, for accessibility testing: mild tremor, strong tremor, slow pointer, and many corrections near the target.
+
+![Accessibility and tremor profiles](media/23-accessibility.gif)
 
 ## What you can test
 
