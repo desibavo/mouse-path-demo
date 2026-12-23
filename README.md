@@ -7,7 +7,7 @@
 > **The full Mouse Path repository is private** and has many more features:
 > - native libraries in **4 languages: Python, JavaScript/TypeScript, Rust and Go**
 > - a **command line (CLI)**, an **HTTP API server** and **Docker** images
-> - the full set of features made from real recordings: **laptop trackpad** (`style="trackpad"`), **125 / 500 / 1000 Hz mouse polling clocks** (`poll_hz`), **phone touch** (`tap`, `long_press`, `swipe`, `flick_scroll`), **tablet pen with pressure and tilt**, **accessibility and tremor profiles**, **Playwright helpers** (`humanize(page)` including `page.locator(...).click()`, and `wait_and_wander(..., until=...)`), **2-step drag**, **persona files**, and **the same seeds giving the same result in every language**
+> - the full set of features made from real recordings: **laptop trackpad** (`style="trackpad"`), **125 / 500 / 1000 Hz mouse polling clocks** (`poll_hz`), **phone touch** (`tap`, `long_press`, `swipe`, `flick_scroll`), **tablet pen with pressure and tilt**, **accessibility and tremor profiles**, **Playwright helpers** (`humanize(page)` including `page.locator(...).click()`, and `wait_and_wander(..., until=...)`), **continuous multi-point cursor chaining (`journey`) with compact `index,code,timestamp_ms,x,y;` stream export (`format_event_stream`)**, **2-step drag**, **persona files**, and **the same seeds giving the same result in every language**
 >
 > The pictures in the section "More in the full Mouse Path" below come from the full private Mouse Path. The live demo page and its API here offer the features listed under "What you can test".
 
