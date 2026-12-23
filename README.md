@@ -42,7 +42,7 @@ Every picture below is real output from Mouse Path.
 | Realism scoring | A score from 0 to 100% and a label: human-like, unclear or machine-like |
 | Real human vs Mouse Path | Mean scores over 3,000 cases: real human, Mouse Path and straight line side by side |
 | Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
-| 5-tab live tester & API | Test paths, scoring, typing, scrolling, and full sessions live |
+| 6-tab live tester & API | Test paths, scoring, typing, scrolling, full sessions, and multi-point journeys with the 60 Hz event stream |
 | Full Mouse Path only (private) | Laptop trackpad, 125 / 500 / 1000 Hz polling, phone touch, tablet pen, accessibility and tremor profiles, 2-step drag, persona files, libraries in Python, JS, Rust and Go, CLI, HTTP API server, Docker |
 
 ## Straight line vs Mouse Path
@@ -220,7 +220,7 @@ The tablet pen adds real pen pressure (shown by the stroke width) and tilt (show
 
 ## What you can test
 
-The file [index.html](index.html) is the interactive web demo. It has five live tabs.
+The file [index.html](index.html) is the interactive web demo. It has six live tabs.
 
 **Seeds on the demo page:** by default, every run picks a **fresh random seed**, so you see a new path (or new typing, scrolling or session) each time. Tick **Lock Seed** next to the Seed box to repeat the exact same seed. **New Seed** also gives a new path.
 
@@ -254,7 +254,15 @@ The file [index.html](index.html) is the interactive web demo. It has five live 
 4. Every run uses a fresh seed, unless **Lock Seed** is ticked. Each seed also starts the pointer at its own spot in the lower-left of the form, so a new seed changes both the timing and the starting position.
 5. Opening the **Full Session** tab starts a fresh run (unless **Lock Seed** is ticked; then it replays the same session).
 
-**Raw JSON** works on all five tabs and shows the real request and the real answer from the demo service next to every visual.
+**Raw JSON** works on all six tabs and shows the real request and the real answer next to every visual.
+
+**6. Journey / 60 Hz Stream**
+1. Switch to **Journey / 60 Hz Stream**.
+2. Pick a journey preset: **3-point navigation**, **4-point form click flow**, or **Long reading + click flow**.
+3. Choose the **Polling rate** (default clock, 60 Hz, 125 Hz, 500 Hz or 1000 Hz), turn **Pause + idle drift** on or off, and turn **Click at waypoints** on or off.
+4. Watch the continuous multi-point cursor path play on the canvas. Waypoints, pause / idle drift markers and click pulses are drawn on the path, and a small display shows the running clock in ms, the event count and the polling rate.
+5. Below, the **event stream** box shows the compact `index,code,timestamp_ms,x_px,y_px;` output (`1` = move, `2` = down, `3` = up). The first event after each pause at a waypoint is highlighted, so you can see how the clock and the position carry over from one leg to the next. Press **Copy stream** to copy the stream text.
+6. These journeys are real output of `journey(...)` + `format_event_stream(...)` from the full Mouse Path, saved ahead of time for a few seeds per preset. **New Seed** moves to the next saved seed, and **Lock Seed** keeps the same one.
 
 ### Demo API
 

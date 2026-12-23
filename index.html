@@ -59,8 +59,7 @@
     margin-bottom: 12px;
   }
   @media (max-width: 700px) {
-    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tabs button:last-child { grid-column: span 2; }
+    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   button {
     background: var(--panel2);
@@ -416,6 +415,56 @@
   }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin: 20px 0 8px; }
   .hidden { display: none !important; }
+
+  .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @media (max-width: 700px) {
+    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tabs button:last-child { grid-column: auto; }
+  }
+  @media (max-width: 420px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .jHud {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    pointer-events: none;
+    max-width: 70%;
+  }
+  .jHud span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: rgba(9,14,26,0.82);
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .jHud span.clock { color: var(--cyan); border-color: #155e75; }
+  .jHud span.state { color: var(--amber); border-color: #78350f; }
+  .stage { position: relative; }
+  .jLegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .jLegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .stream { margin-top: 12px; background: #060a14; border: 1px solid var(--line); border-radius: 12px; }
+  .stream .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .stream .top b { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .streamKeys { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px 0; font-size: 12px; }
+  .streamKeys span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .sMove { color: #7dd3fc; }
+  .sDown { color: #fbbf24; }
+  .sUp { color: #fb7185; }
+  .sCarry { background: rgba(167,139,250,0.18); border-radius: 4px; box-shadow: 0 0 0 1px rgba(167,139,250,0.55); }
+  .streamKeys .carryKey { color: var(--violet); border-color: #5b4b8a; font-family: inherit; }
+  #streamText { max-height: 300px; word-break: break-all; white-space: normal; line-height: 1.7; }
+  #streamText .cur { background: rgba(34,211,238,0.28); border-radius: 3px; }
+  .streamNote { padding: 8px 12px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 8px; line-height: 1.5; }
+  .streamNote b { color: var(--violet); }
+
 </style>
 </head>
 <body>
@@ -433,11 +482,16 @@
   <button id="tabType">Typing</button>
   <button id="tabScroll">Scrolling</button>
   <button id="tabSession">Full Session</button>
+  <button id="tabJourney">Journey / 60 Hz Stream</button>
+
 </div>
 
 <div class="stage" id="canvasStage">
   <canvas id="cv" width="900" height="520"></canvas>
   <div id="hint" class="hint"></div>
+  <div id="jHud" class="jHud hidden"><span class="clock" id="jClock">clock 0 ms</span><span id="jEvents">event 0 / 0</span><span id="jHz">60 Hz</span><span class="state" id="jState">moving</span></div>
+  <div id="jLegend" class="jLegend hidden"><span><i style="background:#34d399"></i>start</span><span><i style="background:#a78bfa"></i>waypoint</span><span><i style="background:#fbbf24"></i>end</span><span><i style="background:#f59e0b;border-radius:2px"></i>pause / idle drift</span><span><i style="background:#22d3ee"></i>click pulse</span></div>
+
   <div class="legend" id="speedLegend"><span>slow</span><div class="bar"></div><span>fast</span></div>
   <div class="stepList hidden" id="stepList">
     <div class="stepItem" data-step="move_input"><span class="stepDot"></span>1. Move to input</div>
@@ -616,6 +670,45 @@
   </div>
 </div>
 
+
+<div id="journeyControls" class="controls hidden">
+  <label style="grid-column: span 2;">Journey preset
+    <select id="jPreset">
+      <option value="nav3">3-point navigation</option>
+      <option value="form4">4-point form click flow</option>
+      <option value="read5">Long reading + click flow</option>
+    </select>
+  </label>
+  <label>Polling rate
+    <select id="jHzSel">
+      <option value="default">default clock</option>
+      <option value="60" selected>60 Hz</option>
+      <option value="125">125 Hz</option>
+      <option value="500">500 Hz</option>
+      <option value="1000">1000 Hz</option>
+    </select>
+  </label>
+  <label>Pause + idle drift
+    <select id="jIdle">
+      <option value="1" selected>on (resting drift)</option>
+      <option value="0">off (short still pause)</option>
+    </select>
+  </label>
+  <label>Click at waypoints
+    <select id="jClick">
+      <option value="0" selected>off (move only)</option>
+      <option value="1">on (press + release)</option>
+    </select>
+  </label>
+  <div class="seedGroup">
+  <label>Seed
+    <input id="jSeed" type="number" min="0" max="2147483647" value="16" inputmode="numeric">
+  </label>
+  <label class="lockSeed" for="lockJSeed"><input id="lockJSeed" type="checkbox">Lock Seed</label>
+  </div>
+</div>
+
+
 <div class="actions" id="genActions">
   <button id="btnGen" class="primary">Generate Path</button>
   <button id="btnReplay">Replay</button>
@@ -646,6 +739,15 @@
   <button id="btnJsonSess">Raw JSON</button>
 </div>
 
+<div class="actions hidden" id="journeyActions">
+  <button id="btnJRun" class="primary">Play Journey</button>
+  <button id="btnJReplay">Replay</button>
+  <button id="btnJSeed">New Seed</button>
+  <button id="btnJCopy">Copy stream</button>
+  <button id="btnJsonJourney">Raw JSON</button>
+</div>
+
+
 <div class="stats">
   <div class="stat"><div class="k" id="k1">Points</div><div class="v" id="v1">-</div></div>
   <div class="stat"><div class="k" id="k2">Duration</div><div class="v" id="v2">-</div></div>
@@ -661,6 +763,23 @@
   </div>
   <pre id="jsonText"></pre>
 </div>
+
+
+<div class="stream hidden" id="streamBox">
+  <div class="top">
+    <span>Event stream &nbsp;<b>index,code,timestamp_ms,x_px,y_px;</b></span>
+    <button id="btnCopyStream" style="padding:5px 12px;font-size:12px">Copy stream</button>
+  </div>
+  <div class="streamKeys">
+    <span class="sMove">1 = move</span>
+    <span class="sDown">2 = down (button press)</span>
+    <span class="sUp">3 = up (button release)</span>
+    <span class="carryKey">highlighted = first event after a pause at a waypoint (clock + position carry over)</span>
+  </div>
+  <pre id="streamText"></pre>
+  <div class="streamNote" id="streamNote"></div>
+</div>
+
 
 <div class="gallery">
   <h2>Feature Highlights</h2>
@@ -1396,29 +1515,323 @@
     }
   }
 
+  // ---- Journey / 60 Hz stream tab ----
+  var jData = null, jDataPromise = null;
+  var jRun = null; // { stream, entries, preset, hz, idle, click, seed, source }
+  var jSeedIdx = {};
+
+  function loadJourneyData() {
+    if (jData) return Promise.resolve(jData);
+    if (window.MP_JOURNEYS) { jData = window.MP_JOURNEYS; return Promise.resolve(jData); }
+    if (jDataPromise) return jDataPromise;
+    jDataPromise = new Promise(function(resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "journey-data.js";
+      s.onload = function() { jData = window.MP_JOURNEYS; resolve(jData); };
+      s.onerror = function() { jDataPromise = null; reject(new Error("Could not load the saved journey data.")); };
+      document.head.appendChild(s);
+    });
+    return jDataPromise;
+  }
+
+  function jPresetById(id) {
+    var ps = jData.meta.presets;
+    for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i];
+    return ps[0];
+  }
+
+  function parseStream(s) {
+    var out = [];
+    String(s || "").split(";").forEach(function(part) {
+      if (!part) return;
+      var f = part.split(",");
+      if (f.length < 5) return;
+      out.push({ i: +f[0], code: +f[1], t: +f[2], x: +f[3], y: +f[4], raw: part + ";" });
+    });
+    return out;
+  }
+
+  function jGaps(entries, preset) {
+    // a pause: 200 ms or more between two events while the pointer rests at a waypoint
+    // (the first point is skipped, so the natural reaction delay at the start is not a pause)
+    var pts = preset ? preset.points.slice(1) : [];
+    var gaps = [];
+    for (var k = 1; k < entries.length; k++) {
+      var dt = entries[k].t - entries[k - 1].t;
+      if (dt < 200) continue;
+      var near = !pts.length;
+      for (var q = 0; q < pts.length; q++) {
+        if (Math.hypot(entries[k - 1].x - pts[q][0], entries[k - 1].y - pts[q][1]) <= 25) near = true;
+      }
+      if (near) gaps.push({ k: k, dt: dt });
+    }
+    return gaps;
+  }
+
+  function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function renderStream(entries, preset) {
+    var carry = {};
+    jGaps(entries, preset).forEach(function(g) { carry[g.k] = true; });
+    var html = "";
+    for (var k = 0; k < entries.length; k++) {
+      var e = entries[k];
+      var cls = e.code === 2 ? "sDown" : (e.code === 3 ? "sUp" : "sMove");
+      if (carry[k]) cls += " sCarry";
+      html += '<span class="' + cls + '" data-k="' + k + '">' + escHtml(e.raw) + "</span>";
+    }
+    $("streamText").innerHTML = html;
+  }
+
+  function jNote(run) {
+    var p = run.preset, entries = run.entries, gaps = jGaps(entries, p);
+    var hzTxt = run.hz === "default" ? "default clock" : run.hz + " Hz";
+    var lines = [];
+    lines.push("Real Mouse Path output: journey(" + JSON.stringify(p.points) + ", pause_ms=" + (run.idle ? jData.meta.pause_idle_on_ms : jData.meta.pause_idle_off_ms) +
+      ", idle=" + (run.idle ? "True" : "False") + ", click=" + (run.click ? "True" : "False") + (run.hz === "default" ? "" : ", poll_hz=" + run.hz) +
+      ", seed=" + run.seed + ", start_ms=" + jData.meta.start_ms + ") then format_event_stream(events).");
+    var parts = [];
+    gaps.forEach(function(g) {
+      var a = entries[g.k - 1], b = entries[g.k];
+      parts.push("event " + a.i + " ends at (" + a.x + ", " + a.y + ") at " + a.t + " ms, then event " + b.i + " continues from (" + b.x + ", " + b.y + ") at " + b.t + " ms after a " + g.dt + " ms pause");
+    });
+    if (parts.length) lines.push("Carry-over across waypoints: " + parts.join("; ") + ".");
+    lines.push(entries.length + " events on one running clock, " + hzTxt + ". " +
+      (run.source === "live" ? "Made live by the demo service." : "Saved real output from the full Mouse Path (this demo plays saved real journeys for seeds " + p.seeds.join(", ") + ")."));
+    $("streamNote").textContent = lines.join(" ");
+  }
+
+  function drawJourneyFrame(run, clock, upto) {
+    var entries = run.entries, p = run.preset;
+    drawGrid();
+    // faint full route through the waypoints
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = "rgba(148,163,184,0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    p.points.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); });
+    ctx.stroke();
+    ctx.restore();
+
+    var moves = [];
+    for (var k = 0; k <= upto && k < entries.length; k++) moves.push(entries[k]);
+    if (moves.length > 1) {
+      var mv = moves.map(function(e) { return { x: e.x, y: e.y, t: e.t }; });
+      drawTrail(mv, mv.length - 1, false);
+    }
+    // pause / idle markers: amber squares where a pause happened
+    jGaps(entries, run.preset).forEach(function(g) {
+      if (g.k - 1 > upto) return;
+      var a = entries[g.k - 1];
+      ctx.save();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(a.x - 15, a.y - 15, 30, 30);
+      ctx.restore();
+      if (g.k <= upto) {
+        var b = entries[g.k];
+        if (b.x !== a.x || b.y !== a.y) {
+          ctx.save();
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    });
+    // click pulses
+    for (var c = 0; c < entries.length && c <= upto; c++) {
+      if (entries[c].code !== 2) continue;
+      var age = clock - entries[c].t;
+      if (age >= 0 && age <= 420) drawRipple(entries[c].x, entries[c].y, age / 420, "#22d3ee");
+      ctx.save();
+      ctx.beginPath(); ctx.arc(entries[c].x, entries[c].y, 6, 0, Math.PI * 2);
+      ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    }
+    p.points.forEach(function(pt, i) {
+      var col = i === 0 ? "#34d399" : (i === p.points.length - 1 ? "#fbbf24" : "#a78bfa");
+      drawMarker(pt[0], pt[1], p.labels[i] || ("P" + (i + 1)), col);
+    });
+    if (entries.length) {
+      var cur = entries[Math.max(0, Math.min(upto, entries.length - 1))];
+      var nx = cur.x, ny = cur.y;
+      if (upto + 1 < entries.length && upto >= 0) {
+        var nxt = entries[upto + 1];
+        var span = nxt.t - cur.t;
+        if (span > 0 && span < 200) {
+          var f = Math.max(0, Math.min(1, (clock - cur.t) / span));
+          nx = cur.x + (nxt.x - cur.x) * f;
+          ny = cur.y + (nxt.y - cur.y) * f;
+        }
+      }
+      drawPointer(nx, ny, cur.code === 2 ? "#fbbf24" : "#f8fafc");
+    }
+  }
+
+  var jLastCur = -1;
+  function jHighlight(k) {
+    if (k === jLastCur) return;
+    var box = $("streamText");
+    if (jLastCur >= 0) { var old = box.querySelector('[data-k="' + jLastCur + '"]'); if (old) old.classList.remove("cur"); }
+    jLastCur = k;
+    if (k >= 0) {
+      var el = box.querySelector('[data-k="' + k + '"]');
+      if (el) {
+        el.classList.add("cur");
+        if (box.scrollHeight > box.clientHeight) {
+          var top = el.offsetTop - box.offsetTop;
+          if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 30) box.scrollTop = Math.max(0, top - box.clientHeight / 2);
+        }
+      }
+    }
+  }
+
+  function playJourney() {
+    if (!jRun || mode !== "journey") return;
+    stopAnim();
+    var run = jRun, entries = run.entries;
+    if (!entries.length) return;
+    var t0 = entries[0].t, tEnd = entries[entries.length - 1].t;
+    var start = performance.now();
+    jLastCur = -2;
+    function frame(now) {
+      if (mode !== "journey") return;
+      var clock = t0 + (now - start);
+      var upto = -1;
+      for (var k = 0; k < entries.length; k++) { if (entries[k].t <= clock) upto = k; else break; }
+      drawJourneyFrame(run, clock, upto);
+      var shown = Math.min(clock, tEnd);
+      $("jClock").textContent = "clock " + Math.round(shown) + " ms";
+      $("jEvents").textContent = "event " + (upto + 1) + " / " + entries.length;
+      var state = "moving";
+      if (upto >= 0 && upto + 1 < entries.length && entries[upto + 1].t - entries[upto].t >= 200 && clock < entries[upto + 1].t) {
+        state = run.idle ? "pause + idle drift" : "pause";
+      } else if (upto >= 0 && (entries[upto].code === 2 || entries[upto].code === 3)) {
+        state = entries[upto].code === 2 ? "button down" : "button up";
+      }
+      if (clock > tEnd + 300) state = "done";
+      $("jState").textContent = state;
+      jHighlight(upto);
+      if (clock <= tEnd + 450) rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function jStats(run) {
+    var entries = run.entries;
+    var clicks = entries.filter(function(e) { return e.code === 2; }).length;
+    var dur = entries.length ? entries[entries.length - 1].t - entries[0].t : 0;
+    setStats(["Events", "Duration", "Clock", "Polling", "Clicks"],
+      [String(entries.length), dur + " ms", entries.length ? entries[0].t + "–" + entries[entries.length - 1].t + " ms" : "-",
+       run.hz === "default" ? "default" : run.hz + " Hz", String(clicks)],
+      [null, null, "var(--cyan)", "var(--violet)", clicks ? "var(--amber)" : null]);
+  }
+
+  async function tryLiveJourney(body) {
+    try {
+      var r = await fetch("/api/journey", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) return null;
+      var d = await r.json();
+      if (d && typeof d.stream === "string" && d.stream.length) return d;
+    } catch (e) {}
+    return null;
+  }
+
+  function jPickSeed(p, wantNew) {
+    var el = $("jSeed");
+    var v = parseInt(el.value, 10);
+    if ($("lockJSeed").checked && !wantNew) {
+      return (isFinite(v) && v >= 0) ? v : p.seeds[0];
+    }
+    var idx = jSeedIdx[p.id];
+    if (idx == null) idx = Math.floor(Math.random() * p.seeds.length); else idx = (idx + 1) % p.seeds.length;
+    jSeedIdx[p.id] = idx;
+    el.value = String(p.seeds[idx]);
+    return p.seeds[idx];
+  }
+
+  async function runJourney(wantNew) {
+    $("hint").textContent = "Loading journey...";
+    try { await loadJourneyData(); } catch (e) { $("hint").innerHTML = '<span class="err">' + escHtml(e.message) + "</span>"; return; }
+    if (mode !== "journey") return;
+    var p = jPresetById($("jPreset").value);
+    var hz = $("jHzSel").value;
+    var idle = $("jIdle").value === "1";
+    var click = $("jClick").value === "1";
+    var seed = jPickSeed(p, !!wantNew);
+    var body = { points: p.points.map(function(q) { return q.join(","); }).join(";"), pause_ms: idle ? jData.meta.pause_idle_on_ms : jData.meta.pause_idle_off_ms,
+      idle: idle, click: click, seed: seed, start_ms: jData.meta.start_ms };
+    if (hz !== "default") body.poll_hz = +hz;
+    var live = null; // the public demo service does not offer /api/journey, so play saved real output
+    var stream, source;
+    if (live) { stream = live.stream; source = "live"; }
+    else {
+      source = "saved";
+      if (p.seeds.indexOf(seed) < 0) {
+        var idx = Math.abs(seed) % p.seeds.length;
+        seed = p.seeds[idx];
+        $("jSeed").value = String(seed);
+      }
+      stream = jData.runs[[p.id, hz, idle ? 1 : 0, click ? 1 : 0, seed].join("|")];
+    }
+    if (mode !== "journey") return;
+    var entries = parseStream(stream);
+    jRun = { stream: stream, entries: entries, preset: p, hz: hz, idle: idle, click: click, seed: seed, source: source };
+    renderStream(entries, p);
+    $("jHz").textContent = hz === "default" ? "default clock" : hz + " Hz";
+    jNote(jRun);
+    jStats(jRun);
+    showJson(source === "live" ? "POST /api/journey" : "journey() + format_event_stream() (saved real output)", body, { stream: stream, events: entries.length });
+    $("streamBox").classList.remove("hidden");
+    $("hint").textContent = p.desc + " Seed " + seed + ". Press Replay to watch again.";
+    playJourney();
+  }
+
+  function copyStream(btn) {
+    if (!jRun) return;
+    var done = function() { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy stream"; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(jRun.stream).then(done, function() { fallbackCopy(jRun.stream); done(); });
+    } else { fallbackCopy(jRun.stream); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+
   function setMode(m) {
     stopAnim();
     mode = m;
-    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession" };
+    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney" };
     Object.keys(tabs).forEach(function(k) { $(tabs[k]).classList.toggle("on", k === m); });
 
-    var useCanvas = (m === "gen" || m === "draw" || m === "session");
+    var useCanvas = (m === "gen" || m === "draw" || m === "session" || m === "journey");
     $("canvasStage").classList.toggle("hidden", !useCanvas);
     $("typeStageWrap").classList.toggle("hidden", m !== "type");
     $("scrollStageWrap").classList.toggle("hidden", m !== "scroll");
-    $("speedLegend").classList.toggle("hidden", m === "session");
+    $("speedLegend").classList.toggle("hidden", m === "session" || m === "journey");
+    $("jHud").classList.toggle("hidden", m !== "journey");
+    $("jLegend").classList.toggle("hidden", m !== "journey");
+    $("streamBox").classList.toggle("hidden", m !== "journey" || !jRun);
     $("stepList").classList.toggle("hidden", m !== "session");
 
     $("genControls").classList.toggle("hidden", m !== "gen");
     $("typeControls").classList.toggle("hidden", m !== "type");
     $("scrollControls").classList.toggle("hidden", m !== "scroll");
     $("sessionControls").classList.toggle("hidden", m !== "session");
+    $("journeyControls").classList.toggle("hidden", m !== "journey");
 
     $("genActions").classList.toggle("hidden", m !== "gen");
     $("drawActions").classList.toggle("hidden", m !== "draw");
     $("typeActions").classList.toggle("hidden", m !== "type");
     $("scrollActions").classList.toggle("hidden", m !== "scroll");
     $("sessionActions").classList.toggle("hidden", m !== "session");
+    $("journeyActions").classList.toggle("hidden", m !== "journey");
 
     if (m === "gen") {
       if (genEvents.length) playGen(); else runGen();
@@ -1432,6 +1845,8 @@
       if (!scrollData) runScroll(); else playScroll();
     } else if (m === "session") {
       if (!sessData || !$("lockSessSeed").checked) runSession(); else playSession();
+    } else if (m === "journey") {
+      if (jRun) { jStats(jRun); playJourney(); } else runJourney(false);
     }
   }
 
@@ -1478,6 +1893,7 @@
   $("tabType").onclick = function() { setMode("type"); };
   $("tabScroll").onclick = function() { setMode("scroll"); };
   $("tabSession").onclick = function() { setMode("session"); };
+  $("tabJourney").onclick = function() { setMode("journey"); };
 
   $("btnGen").onclick = runGen;
   $("btnReplay").onclick = playGen;
@@ -1502,6 +1918,24 @@
   $("btnSessReplay").onclick = playSession;
   $("btnSessSeed").onclick = function() { if ($("lockSessSeed").checked) $("sessSeed").value = nextSeed("sessSeed", ""); runSession(); };
   $("btnJsonSess").onclick = toggleJson;
+
+  $("btnJRun").onclick = function() { runJourney(false); };
+  $("btnJReplay").onclick = function() { if (jRun) playJourney(); else runJourney(false); };
+  $("btnJSeed").onclick = function() { runJourney(true); };
+  $("btnJCopy").onclick = function() { copyStream($("btnJCopy")); };
+  $("btnCopyStream").onclick = function() { copyStream($("btnCopyStream")); };
+  $("btnJsonJourney").onclick = toggleJson;
+  ["jPreset", "jHzSel", "jIdle", "jClick"].forEach(function(id) {
+    $(id).onchange = function() {
+      if (id === "jPreset" && jData) {
+        var p = jPresetById($("jPreset").value);
+        $("jClick").value = p.click ? "1" : "0";
+        if (p.seeds.indexOf(parseInt($("jSeed").value, 10)) < 0) $("jSeed").value = String(p.seeds[0]);
+      }
+      runJourney(false);
+    };
+  });
+  $("jSeed").onchange = function() { $("lockJSeed").checked = true; runJourney(false); };
 
   $("btnCopy").onclick = function() {
     if (navigator.clipboard && lastJson) {
