@@ -2,6 +2,8 @@
 
 # Mouse Path — Live Demo
 
+Open the live demo: [https://desibavo.github.io/mouse-path-demo/](https://desibavo.github.io/mouse-path-demo/)
+
 > **Please note: this repository is only the public live demo.** It is a small part of Mouse Path that you can try in the browser.
 >
 > **The full Mouse Path repository is private** and has many more features:
