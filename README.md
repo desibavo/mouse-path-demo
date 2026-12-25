@@ -190,6 +190,48 @@ These pictures are real output of the full private Mouse Path, with fixed seeds.
 
 ![Accessibility and tremor profiles](media/23-accessibility.gif)
 
+
+## New: MCP for AI agents, Min score, and typed-field check
+
+- **MCP server for AI agents.** Mouse Path speaks the Model Context Protocol (MCP, JSON-RPC 2.0). The Rust program offers it over stdio (`mouse-path mcp`, for Claude Desktop or Cursor) and every HTTP server offers `POST /mcp`: **Rust, Go, Python and JavaScript**, and both **Docker** images. Six tools: `generate_path`, `score_path`, `generate_journey`, `generate_type`, `generate_scroll` and `generate_session`.
+- **Min score quality floor (`min_score`).** Available in all 4 languages, on the command line (`--min-score`), on `/api/generate` and in MCP `generate_path`. When a seed scores below the floor, Mouse Path picks a higher-scoring path. Off by default, so existing seeds stay exactly the same. On the demo page, open **Generate Path**, press **Test seed=10** (about 70%), then set **Min score** to **0.90** (above 99%).
+- **Typed-field verification (`verify`).** In Python (`human_type`, `human_type_async`, `humanize`) and JavaScript (`typeText`, `humanize`): after typing, the field is read back and cleared and typed once more if the text does not match.
+- **Other languages (C#, Java, PHP, Ruby, etc.):** Available on request — plus any language works today over the HTTP API or Docker container.
+
+**Try MCP on the demo page:** open the **MCP (AI Agents)** tab on [the live demo](https://desibavo.github.io/mouse-path-demo/), pick a method or tool, edit the JSON arguments, and press **Run MCP Call**. The request and the response are shown side by side, with a copy-ready `curl` command and a Claude Desktop / Cursor config.
+
+Test the live API from a terminal:
+
+```bash
+# Min score: seed 10 scores about 70% without it, and above 99% with min_score 0.9
+curl -s -X POST https://mouse-path-api.onrender.com/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"sx":100,"sy":200,"ex":700,"ey":450,"seed":10,"style":"normal","min_score":0.9}'
+
+# MCP: list the six tools
+curl -s -X POST https://mouse-path-api.onrender.com/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# MCP: call generate_path with min_score
+curl -s -X POST https://mouse-path-api.onrender.com/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"generate_path","arguments":{"sx":100,"sy":200,"ex":700,"ey":450,"seed":10,"min_score":0.9}}}'
+```
+
+Claude Desktop / Cursor config (stdio, local Rust program):
+
+```json
+{
+  "mcpServers": {
+    "mouse-path": {
+      "command": "mouse-path",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
 ## What the Full Engine Includes
 
 The full multi-language engine is in the **private** Mouse Path repository. This public demo shows a part of it.
@@ -249,6 +291,9 @@ In short: on GitHub Pages you can try every tab and see real Mouse Path output. 
 | Realism scoring | A score from 0 to 100% and a label: human-like, unclear or machine-like |
 | Real human vs Mouse Path | Mean scores over 3,000 cases: real human, Mouse Path and straight line side by side |
 | Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
+| MCP for AI agents | MCP JSON-RPC 2.0 over stdio and POST /mcp (Rust, Go, Python, JavaScript, Docker); try it in the **MCP (AI Agents)** tab |
+| Min score quality floor | min_score picks a higher-scoring path when a seed scores below the floor; **Min score** selector and **Test seed=10** on Generate Path |
+| Typed-field check | verify reads the field after typing and re-types once if the text does not match (Python and JavaScript) |
 | 6-tab live tester & API | Test paths, scoring, typing, scrolling, full sessions, and multi-point journeys with the 60 Hz event stream |
 | Full Mouse Path only (private) | Laptop trackpad, 125 / 500 / 1000 Hz polling, phone touch, tablet pen, accessibility and tremor profiles, 2-step drag, persona files, libraries in Python, JS, Rust and Go, CLI, HTTP API server, Docker |
 

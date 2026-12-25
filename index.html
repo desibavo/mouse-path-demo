@@ -415,8 +415,17 @@
   }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin: 20px 0 8px; }
   .hidden { display: none !important; }
+  .mcpStage { padding: 14px; }
+  .mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .mcpBox { background: var(--panel2); border: 1px solid var(--line, #1f2937); border-radius: 12px; padding: 10px; min-width: 0; }
+  .mcpBox h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .mcpBox pre { margin: 0; max-height: 420px; overflow: auto; font-size: 12px; }
+  .mcpBox textarea { width: 100%; min-height: 230px; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #0b1220; color: var(--text); border: 1px solid #1f2937; border-radius: 8px; padding: 8px; resize: vertical; }
+  .mcpSnip { margin-top: 12px; }
+  .mcpSnip pre { white-space: pre-wrap; word-break: break-all; }
+  .mcpMini { font-size: 12px; padding: 3px 9px; }
 
-  .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   @media (max-width: 700px) {
     .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tabs button:last-child { grid-column: auto; }
@@ -552,6 +561,7 @@
   <button id="tabScroll">Scrolling</button>
   <button id="tabSession">Full Session</button>
   <button id="tabJourney">Journey / 60 Hz Stream<span class="tabTag">saved real runs</span></button>
+  <button id="tabMcp">MCP (AI Agents)<span class="tabTag">live server</span></button>
 
 </div>
 
@@ -613,6 +623,41 @@
   </div>
 </div>
 
+<div class="stage hidden mcpStage" id="mcpStageWrap">
+  <div class="mcpGrid">
+    <div class="mcpBox">
+      <h4><span>Arguments (JSON, editable)</span></h4>
+      <textarea id="mcpArgs" spellcheck="false"></textarea>
+      <p class="hint" id="mcpHint">Pick a method or tool, edit the JSON arguments, then press Run MCP Call. Calls go to the live Rust server.</p>
+    </div>
+    <div class="mcpBox">
+      <h4><span id="mcpReqTitle">Request: POST /mcp</span><button class="mcpMini" id="mcpCopyReq">Copy</button></h4>
+      <pre id="mcpReq">-</pre>
+    </div>
+    <div class="mcpBox">
+      <h4><span id="mcpRespTitle">Response</span><button class="mcpMini" id="mcpCopyResp">Copy</button></h4>
+      <pre id="mcpResp">Press Run MCP Call.</pre>
+    </div>
+  </div>
+  <div class="mcpGrid mcpSnip">
+    <div class="mcpBox">
+      <h4><span>curl (copy and run in a terminal)</span><button class="mcpMini" id="mcpCopyCurl">Copy</button></h4>
+      <pre id="mcpCurl">-</pre>
+    </div>
+    <div class="mcpBox">
+      <h4><span>Claude Desktop / Cursor config (stdio, local Rust binary)</span><button class="mcpMini" id="mcpCopyCfg">Copy</button></h4>
+      <pre id="mcpCfg">{
+  "mcpServers": {
+    "mouse-path": {
+      "command": "mouse-path",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
+    </div>
+  </div>
+</div>
+
 <div id="genControls" class="controls">
   <label>Action
     <select id="action">
@@ -647,7 +692,17 @@
   </label>
   <label class="lockSeed" for="lockSeed"><input id="lockSeed" type="checkbox">Lock Seed</label>
   </div>
+  <label>Min score
+    <select id="minScore">
+      <option value="" selected>Off</option>
+      <option value="0.80">0.80</option>
+      <option value="0.85">0.85</option>
+      <option value="0.90">0.90</option>
+      <option value="0.95">0.95</option>
+    </select>
+  </label>
 </div>
+<p class="hint" id="minScoreHint">Min score is a quality floor: when a seed scores below it, the live server picks a higher-scoring path. Try <b>Test seed=10</b>: seed 10 scores about 70% with Min score Off, and above 99% with 0.90.</p>
 
 <div id="typeControls" class="controls hidden">
   <label style="grid-column: span 2;">Text to type (max 120 chars)
@@ -782,6 +837,7 @@
   <button id="btnGen" class="primary">Generate Path</button>
   <button id="btnReplay">Replay</button>
   <button id="btnNewSeed">New Seed</button>
+  <button id="btnSeed10" title="Seed 10 from (100, 200) to (700, 450): about 70% with Min score Off">Test seed=10</button>
   <button id="btnJson">Raw JSON</button>
 </div>
 <div class="actions hidden" id="drawActions">
@@ -816,6 +872,34 @@
   <button id="btnJsonJourney">Raw JSON</button>
 </div>
 
+
+<div id="mcpControls" class="controls hidden">
+  <label>MCP method / tool
+    <select id="mcpTool">
+      <option value="tools/list">tools/list</option>
+      <option value="initialize">initialize</option>
+      <option value="ping">ping</option>
+      <option value="generate_path" selected>generate_path</option>
+      <option value="score_path">score_path</option>
+      <option value="generate_journey">generate_journey</option>
+      <option value="generate_type">generate_type</option>
+      <option value="generate_scroll">generate_scroll</option>
+      <option value="generate_session">generate_session</option>
+    </select>
+  </label>
+  <label>Quick preset
+    <select id="mcpPreset">
+      <option value="default">default example</option>
+      <option value="seed10">generate_path seed=10 (about 70%)</option>
+      <option value="seed10min">generate_path seed=10 + min_score 0.90</option>
+    </select>
+  </label>
+</div>
+
+<div class="actions hidden" id="mcpActions">
+  <button id="btnMcpRun" class="primary">Run MCP Call</button>
+  <button id="btnMcpReset">Reset arguments</button>
+</div>
 
 <div class="stats">
   <div class="stat"><div class="k" id="k1">Points</div><div class="v" id="v1">-</div></div>
@@ -1099,7 +1183,9 @@
       seed: nextSeed("seed", "lockSeed")
     };
     if ($("style").value) body.style = $("style").value;
+    if ($("style").value) body.style = $("style").value;
     if ($("persona").value) body.persona = Number($("persona").value);
+    if ($("minScore") && $("minScore").value) body.min_score = Number($("minScore").value);
 
     try {
       var r = await fetch("/api/generate", {
@@ -1882,13 +1968,17 @@
   function setMode(m) {
     stopAnim();
     mode = m;
-    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney" };
+    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney", mcp: "tabMcp" };
     Object.keys(tabs).forEach(function(k) { $(tabs[k]).classList.toggle("on", k === m); });
 
     var useCanvas = (m === "gen" || m === "draw" || m === "session" || m === "journey");
     $("canvasStage").classList.toggle("hidden", !useCanvas);
     $("typeStageWrap").classList.toggle("hidden", m !== "type");
     $("scrollStageWrap").classList.toggle("hidden", m !== "scroll");
+    $("mcpStageWrap").classList.toggle("hidden", m !== "mcp");
+    $("mcpControls").classList.toggle("hidden", m !== "mcp");
+    $("mcpActions").classList.toggle("hidden", m !== "mcp");
+    $("minScoreHint").classList.toggle("hidden", m !== "gen");
     $("speedLegend").classList.toggle("hidden", m === "session" || m === "journey");
     $("jHud").classList.toggle("hidden", m !== "journey");
     $("jLegend").classList.toggle("hidden", m !== "journey");
@@ -1922,6 +2012,10 @@
       if (!sessData || !$("lockSessSeed").checked) runSession(); else playSession();
     } else if (m === "journey") {
       if (jRun) { jStats(jRun); playJourney(); } else runJourney(false);
+    } else if (m === "mcp") {
+      setStats(["MCP method", "HTTP status", "Tools / events", "Realism score", "Round trip"], ["-", "-", "-", "-", "-"]);
+      if (!$("mcpArgs").value) mcpFillArgs();
+      mcpShowRequest();
     }
   }
 
@@ -1969,10 +2063,21 @@
   $("tabScroll").onclick = function() { setMode("scroll"); };
   $("tabSession").onclick = function() { setMode("session"); };
   $("tabJourney").onclick = function() { setMode("journey"); };
+  $("tabMcp").onclick = function() { setMode("mcp"); };
 
   $("btnGen").onclick = runGen;
   $("btnReplay").onclick = playGen;
   $("btnNewSeed").onclick = function() { if ($("lockSeed").checked) $("seed").value = nextSeed("seed", ""); runGen(); };
+  $("btnSeed10").onclick = function() {
+    $("seed").value = "10";
+    $("lockSeed").checked = true;
+    $("action").value = "move";
+    $("style").value = "normal";
+    startPt = [100, 200];
+    endPt = [700, 450];
+    runGen();
+  };
+  $("minScore").onchange = function() { runGen(); };
   $("btnJson").onclick = toggleJson;
 
   $("btnScore").onclick = runScore;
@@ -2613,6 +2718,98 @@
     startSaved();
   }
 
+
+
+  // ---- MCP (AI agents) tab: real JSON-RPC 2.0 calls to POST /mcp on the live server ----
+  var MCP_BASE = "https://mouse-path-api.onrender.com";
+  var MCP_PRESETS = {
+    generate_path: { sx: 100, sy: 200, ex: 700, ey: 450, seed: 37, style: "normal" },
+    score_path: { events: [{ t: 0, type: "move", x: 100, y: 200 }, { t: 16, type: "move", x: 140, y: 212 }, { t: 33, type: "move", x: 200, y: 232 }, { t: 50, type: "move", x: 280, y: 262 }, { t: 66, type: "move", x: 370, y: 300 }, { t: 83, type: "move", x: 470, y: 345 }, { t: 100, type: "move", x: 560, y: 390 }, { t: 116, type: "move", x: 640, y: 425 }, { t: 133, type: "move", x: 700, y: 450 }] },
+    generate_journey: { steps: [[100, 100], [400, 250], [700, 450]], seed: 1 },
+    generate_type: { text: "Hello from MCP", seed: 1, wpm: 65 },
+    generate_scroll: { ticks: 4, bursts: 2, seed: 1, os: "windows" },
+    generate_session: { seed: 1, actions: 4 }
+  };
+  var mcpId = 0;
+  function mcpRequest() {
+    var tool = $("mcpTool").value;
+    mcpId++;
+    if (tool === "tools/list" || tool === "initialize" || tool === "ping") return { jsonrpc: "2.0", id: mcpId, method: tool };
+    var args = {};
+    var txt = $("mcpArgs").value.trim();
+    if (txt) args = JSON.parse(txt);
+    return { jsonrpc: "2.0", id: mcpId, method: "tools/call", params: { name: tool, arguments: args } };
+  }
+  function mcpFillArgs() {
+    var tool = $("mcpTool").value;
+    var preset = $("mcpPreset").value;
+    var args = MCP_PRESETS[tool];
+    if (tool === "generate_path" && preset === "seed10") args = { sx: 100, sy: 200, ex: 700, ey: 450, seed: 10, style: "normal" };
+    if (tool === "generate_path" && preset === "seed10min") args = { sx: 100, sy: 200, ex: 700, ey: 450, seed: 10, style: "normal", min_score: 0.9 };
+    $("mcpArgs").value = args ? JSON.stringify(args, null, 2) : "";
+    $("mcpArgs").disabled = !args;
+  }
+  function mcpCurl(req) {
+    return "curl -s -X POST " + MCP_BASE + "/mcp \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + JSON.stringify(req) + "'";
+  }
+  function mcpShowRequest() {
+    try {
+      var req = mcpRequest();
+      mcpId--;
+      $("mcpReq").textContent = JSON.stringify(req, null, 2);
+      $("mcpCurl").textContent = mcpCurl(req);
+    } catch (e) {
+      $("mcpReq").textContent = "Arguments are not valid JSON: " + e.message;
+    }
+  }
+  function mcpCopy(id, btn) {
+    var text = $(id).textContent;
+    var done = function() { var b = $(btn); var old = b.textContent; b.textContent = "Copied"; setTimeout(function() { b.textContent = old; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+  }
+  async function runMcp() {
+    var req;
+    try { req = mcpRequest(); } catch (e) { $("mcpHint").innerHTML = '<span class="err">Arguments are not valid JSON: ' + e.message + '</span>'; return; }
+    $("mcpReq").textContent = JSON.stringify(req, null, 2);
+    $("mcpCurl").textContent = mcpCurl(req);
+    $("mcpResp").textContent = "Calling " + MCP_BASE + "/mcp ...";
+    var t0 = performance.now();
+    try {
+      var r = await nativeFetch(MCP_BASE + "/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+      var text = await r.text();
+      var ms = Math.round(performance.now() - t0);
+      var data = null;
+      try { data = JSON.parse(text); } catch (e) { data = null; }
+      $("mcpRespTitle").textContent = "Response: HTTP " + r.status;
+      $("mcpResp").textContent = data ? JSON.stringify(data, null, 2) : text;
+      var count = "-", scoreStr = "-", label = "-";
+      if (data && data.result && data.result.tools) count = data.result.tools.length + " tools";
+      if (data && data.result && data.result.content && data.result.content[0]) {
+        try {
+          var innerData = JSON.parse(data.result.content[0].text);
+          if (Array.isArray(innerData.events)) count = innerData.events.length + " events";
+          else if (typeof innerData.events === "number") count = innerData.events + " events";
+          else if (innerData.steps) count = innerData.steps.length + " steps";
+          if (typeof innerData.score === "number") { scoreStr = (innerData.score * 100).toFixed(1) + "%"; label = innerData.label || (data.result.isError ? "error" : "ok"); }
+        } catch (e) { label = data.result.isError ? "tool error" : "-"; }
+      }
+      if (data && data.error) label = "error " + data.error.code;
+      var name = req.method === "tools/call" ? req.params.name : req.method;
+      setStats(["MCP method", "HTTP status", "Tools / events", "Realism score", "Round trip"], [name, String(r.status), count, scoreStr, ms + " ms"]);
+      $("mcpHint").textContent = "Done. The Request and Response are shown side by side; copy the curl command below to run the same call.";
+    } catch (e) {
+      $("mcpResp").textContent = "The live server did not answer: " + e.message;
+    }
+  }
+  $("mcpTool").onchange = function() { mcpFillArgs(); mcpShowRequest(); };
+  $("mcpPreset").onchange = function() { if ($("mcpPreset").value !== "default") $("mcpTool").value = "generate_path"; mcpFillArgs(); mcpShowRequest(); };
+  $("mcpArgs").oninput = mcpShowRequest;
+  $("btnMcpRun").onclick = runMcp;
+  $("btnMcpReset").onclick = function() { mcpFillArgs(); mcpShowRequest(); };
+  $("mcpCopyReq").onclick = function() { mcpCopy("mcpReq", "mcpCopyReq"); };
+  $("mcpCopyResp").onclick = function() { mcpCopy("mcpResp", "mcpCopyResp"); };
+  $("mcpCopyCurl").onclick = function() { mcpCopy("mcpCurl", "mcpCopyCurl"); };
+  $("mcpCopyCfg").onclick = function() { mcpCopy("mcpCfg", "mcpCopyCfg"); };
 
   function openFromHash() {
     var h = (location.hash || "").replace("#", "").toLowerCase();
