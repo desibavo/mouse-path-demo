@@ -579,3 +579,28 @@ Limits:
 - Any other address answers "not found".
 
 The live demo is for testing by a few people. It may be restarted from time to time.
+
+
+## Touch, pen, accessibility API & idle drift
+
+The live demo server also exposes calibrated touch, stylus pen, accessibility profile, and gentle idle-drift controls over HTTP and MCP:
+
+- `POST /api/touch` and `POST /api/pen` (`tap`, `long_press`, `swipe`, `pinch`, `flick_scroll`) with contact size, pressure, and stylus tilt curves.
+- `POST /api/accessibility` (`mild_tremor`, `strong_tremor`, `slow_pointer`, `high_correction`, `keyboard_only`) and the optional `accessibility` parameter on `POST /api/generate`.
+- Opt-in `idle_drift: true` on `POST /api/journey` (and MCP `generate_journey` / `generate_session`) for smooth resting cursor drift during pauses between actions.
+- `POST /mcp` now includes `generate_touch`, `generate_pen`, and `generate_accessibility` tools alongside the core pointer, typing, scroll, journey, and session tools.
+- Browser helpers across Python, JavaScript, Rust, and Go include `scroll_page`, inner-button `pick_box_point`, live element & drag `reaim`, auto DPR (`dpr="auto"`), typed-field `verify`, and `humanize`.
+
+```bash
+curl -s -X POST https://mouse-path-api.onrender.com/api/pen \
+  -H "Content-Type: application/json" \
+  -d '{"gesture":"swipe","start":[140,360],"end":[740,180],"seed":12}'
+
+curl -s -X POST https://mouse-path-api.onrender.com/api/accessibility \
+  -H "Content-Type: application/json" \
+  -d '{"profile":"mild_tremor","start":[120,260],"end":[760,260],"seed":7}'
+```
+
+## License
+
+Copyright (c) 2026 Desi Bavo. **All Rights Reserved — Commercial / Proprietary License** (see [LICENSE](LICENSE)). This public repository and live demo are for evaluation only; commercial or production use requires a written license from Desi Bavo (`desibavo@gmail.com`).

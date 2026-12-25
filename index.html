@@ -561,6 +561,7 @@
   <button id="tabScroll">Scrolling</button>
   <button id="tabSession">Full Session</button>
   <button id="tabJourney">Journey / 60 Hz Stream<span class="tabTag">saved real runs</span></button>
+  <button id="tabTouch">Touch &amp; Pen<span class="tabTag">live server</span></button>
   <button id="tabMcp">MCP (AI Agents)<span class="tabTag">live server</span></button>
 
 </div>
@@ -692,6 +693,16 @@
   </label>
   <label class="lockSeed" for="lockSeed"><input id="lockSeed" type="checkbox">Lock Seed</label>
   </div>
+  <label>Accessibility
+    <select id="accessibility">
+      <option value="" selected>Off</option>
+      <option value="mild_tremor">mild_tremor</option>
+      <option value="strong_tremor">strong_tremor</option>
+      <option value="slow_pointer">slow_pointer</option>
+      <option value="high_correction">high_correction</option>
+      <option value="keyboard_only">keyboard_only</option>
+    </select>
+  </label>
   <label>Min score
     <select id="minScore">
       <option value="" selected>Off</option>
@@ -818,6 +829,12 @@
       <option value="0">off (short still pause)</option>
     </select>
   </label>
+  <label>Idle drift
+    <select id="jIdleDrift">
+      <option value="0" selected>off</option>
+      <option value="1">on (gentle drift)</option>
+    </select>
+  </label>
   <label>Click at waypoints
     <select id="jClick">
       <option value="0" selected>off (move only)</option>
@@ -873,6 +890,36 @@
 </div>
 
 
+<div id="touchControls" class="controls hidden">
+  <label>Pointer type
+    <select id="touchPointer">
+      <option value="touch" selected>touch (finger)</option>
+      <option value="pen">pen (stylus)</option>
+    </select>
+  </label>
+  <label>Gesture
+    <select id="touchGesture">
+      <option value="swipe" selected>swipe</option>
+      <option value="tap">tap</option>
+      <option value="long_press">long_press</option>
+      <option value="pinch">pinch (two fingers)</option>
+      <option value="flick_scroll">flick_scroll</option>
+    </select>
+  </label>
+  <div class="seedGroup">
+  <label>Seed
+    <input id="touchSeed" type="number" min="0" max="2147483647" value="12" inputmode="numeric">
+  </label>
+  <label class="lockSeed" for="lockTouchSeed"><input id="lockTouchSeed" type="checkbox">Lock Seed</label>
+  </div>
+</div>
+<div class="actions hidden" id="touchActions">
+  <button id="btnTouchRun" class="primary">Run Touch / Pen</button>
+  <button id="btnTouchReplay">Replay</button>
+  <button id="btnTouchSeed">New Seed</button>
+  <button id="btnJsonTouch">Raw JSON</button>
+</div>
+
 <div id="mcpControls" class="controls hidden">
   <label>MCP method / tool
     <select id="mcpTool">
@@ -885,6 +932,9 @@
       <option value="generate_type">generate_type</option>
       <option value="generate_scroll">generate_scroll</option>
       <option value="generate_session">generate_session</option>
+      <option value="generate_touch">generate_touch</option>
+      <option value="generate_pen">generate_pen</option>
+      <option value="generate_accessibility">generate_accessibility</option>
     </select>
   </label>
   <label>Quick preset
@@ -1186,6 +1236,7 @@
     if ($("style").value) body.style = $("style").value;
     if ($("persona").value) body.persona = Number($("persona").value);
     if ($("minScore") && $("minScore").value) body.min_score = Number($("minScore").value);
+    if ($("accessibility") && $("accessibility").value) body.accessibility = $("accessibility").value;
 
     try {
       var r = await fetch("/api/generate", {
@@ -1925,6 +1976,7 @@
     var body = { points: p.points.map(function(q) { return q.join(","); }).join(";"), pause_ms: idle ? jData.meta.pause_idle_on_ms : jData.meta.pause_idle_off_ms,
       idle: idle, click: click, seed: seed, start_ms: jData.meta.start_ms };
     if (hz !== "default") body.poll_hz = +hz;
+    if ($("jIdleDrift") && $("jIdleDrift").value === "1") body.idle_drift = true;
     var live = LIVE_OK ? await tryLiveJourney(body) : null; // live server when it is reachable, else saved real output
     var stream, source;
     if (live) { stream = live.stream; source = "live"; }
@@ -1968,10 +2020,10 @@
   function setMode(m) {
     stopAnim();
     mode = m;
-    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney", mcp: "tabMcp" };
+    var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney", touch: "tabTouch", mcp: "tabMcp" };
     Object.keys(tabs).forEach(function(k) { $(tabs[k]).classList.toggle("on", k === m); });
 
-    var useCanvas = (m === "gen" || m === "draw" || m === "session" || m === "journey");
+    var useCanvas = (m === "gen" || m === "draw" || m === "session" || m === "journey" || m === "touch");
     $("canvasStage").classList.toggle("hidden", !useCanvas);
     $("typeStageWrap").classList.toggle("hidden", m !== "type");
     $("scrollStageWrap").classList.toggle("hidden", m !== "scroll");
@@ -1990,6 +2042,7 @@
     $("scrollControls").classList.toggle("hidden", m !== "scroll");
     $("sessionControls").classList.toggle("hidden", m !== "session");
     $("journeyControls").classList.toggle("hidden", m !== "journey");
+    $("touchControls").classList.toggle("hidden", m !== "touch");
 
     $("genActions").classList.toggle("hidden", m !== "gen");
     $("drawActions").classList.toggle("hidden", m !== "draw");
@@ -1997,6 +2050,7 @@
     $("scrollActions").classList.toggle("hidden", m !== "scroll");
     $("sessionActions").classList.toggle("hidden", m !== "session");
     $("journeyActions").classList.toggle("hidden", m !== "journey");
+    $("touchActions").classList.toggle("hidden", m !== "touch");
 
     if (m === "gen") {
       if (genEvents.length) playGen(); else runGen();
@@ -2012,6 +2066,8 @@
       if (!sessData || !$("lockSessSeed").checked) runSession(); else playSession();
     } else if (m === "journey") {
       if (jRun) { jStats(jRun); playJourney(); } else runJourney(false);
+    } else if (m === "touch") {
+      if (touchEvents.length) playTouch(); else runTouch();
     } else if (m === "mcp") {
       setStats(["MCP method", "HTTP status", "Tools / events", "Realism score", "Round trip"], ["-", "-", "-", "-", "-"]);
       if (!$("mcpArgs").value) mcpFillArgs();
@@ -2063,6 +2119,7 @@
   $("tabScroll").onclick = function() { setMode("scroll"); };
   $("tabSession").onclick = function() { setMode("session"); };
   $("tabJourney").onclick = function() { setMode("journey"); };
+  $("tabTouch").onclick = function() { setMode("touch"); };
   $("tabMcp").onclick = function() { setMode("mcp"); };
 
   $("btnGen").onclick = runGen;
@@ -2720,6 +2777,107 @@
 
 
 
+
+  // ---- Touch & Pen tab: live calls to POST /api/touch and POST /api/pen ----
+  var touchEvents = [];
+  function drawTouchFrame(events, upToMs) {
+    drawGrid();
+    var byId = {};
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      if (ev.t > upToMs) break;
+      var pid = ev.pointer_id != null ? ev.pointer_id : 1;
+      if (!byId[pid]) byId[pid] = [];
+      byId[pid].push(ev);
+    }
+    var colors = ["#22d3ee", "#a78bfa", "#34d399", "#fbbf24"];
+    var ids = Object.keys(byId);
+    ids.forEach(function(pid, idx) {
+      var list = byId[pid];
+      var col = colors[idx % colors.length];
+      for (var j = 1; j < list.length; j++) {
+        var a = list[j - 1], b = list[j];
+        var pr = typeof b.pressure === "number" ? b.pressure : 0.45;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(2, Math.min(12, 2 + pr * 9));
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      var last = list[list.length - 1];
+      if (last) {
+        var rx = Math.max(8, ((last.width || 24) * 0.5));
+        var ry = Math.max(8, ((last.height || 24) * 0.5));
+        ctx.save();
+        ctx.fillStyle = col + "33";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(last.x, last.y, Math.min(rx, 26), Math.min(ry, 26), 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        if (typeof last.tilt_x === "number" && (last.tilt_x !== 0 || last.tilt_y !== 0)) {
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(last.x + last.tilt_x * 0.9, last.y + last.tilt_y * 0.9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    });
+  }
+  function playTouch() {
+    stopAnim();
+    if (!touchEvents.length) { drawGrid(); return; }
+    var t0 = performance.now();
+    var tEnd = touchEvents[touchEvents.length - 1].t || 1;
+    function step() {
+      var elapsed = performance.now() - t0;
+      drawTouchFrame(touchEvents, elapsed);
+      if (elapsed < tEnd + 180) rafId = requestAnimationFrame(step);
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  async function runTouch() {
+    var ptr = $("touchPointer").value;
+    var gest = $("touchGesture").value;
+    var seed = nextSeed("touchSeed", "lockTouchSeed");
+    var ep = ptr === "pen" ? "/api/pen" : "/api/touch";
+    var body = { gesture: gest, pointer_type: ptr, seed: seed };
+    if (gest === "tap" || gest === "long_press") body.at = [450, 260];
+    else if (gest === "pinch") { body.center = [450, 260]; body.start_distance = 110; body.end_distance = 290; }
+    else { body.start = [160, 360]; body.end = [740, 170]; }
+    $("hint").textContent = "Calling live " + ep + " ...";
+    try {
+      var r = await nativeFetch(MCP_BASE + ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      var data = await r.json();
+      if (!r.ok || !Array.isArray(data.events)) throw new Error((data && data.error) || ("HTTP " + r.status));
+      touchEvents = data.events;
+      var dur = touchEvents.length ? Math.round(touchEvents[touchEvents.length - 1].t) : 0;
+      var maxP = 0, maxT = 0;
+      for (var i = 0; i < touchEvents.length; i++) {
+        if (typeof touchEvents[i].pressure === "number" && touchEvents[i].pressure > maxP) maxP = touchEvents[i].pressure;
+        var tx = Math.abs(touchEvents[i].tilt_x || 0), ty = Math.abs(touchEvents[i].tilt_y || 0);
+        var mag = Math.hypot(tx, ty);
+        if (mag > maxT) maxT = mag;
+      }
+      setStats(["Events", "Duration", "Pointer", "Peak pressure", "Peak tilt"],
+        [String(touchEvents.length), dur + " ms", ptr + " / " + gest, maxP.toFixed(2), maxT ? maxT.toFixed(1) + " deg" : "-"],
+        [null, null, "var(--cyan)", "var(--emerald)", "var(--amber)"]);
+      showJson("POST " + ep, body, data);
+      $("hint").textContent = "Live " + ptr + " " + gest + " (seed " + seed + "). Line width shows pressure; amber vector shows stylus tilt.";
+      playTouch();
+    } catch (e) {
+      $("hint").innerHTML = '<span class="err">Touch/Pen request failed: ' + escHtml(e.message) + "</span>";
+    }
+  }
+  $("btnTouchRun").onclick = runTouch;
+  $("btnTouchReplay").onclick = playTouch;
+  $("btnTouchSeed").onclick = function() { if ($("lockTouchSeed").checked) $("touchSeed").value = nextSeed("touchSeed", ""); runTouch(); };
+  $("btnJsonTouch").onclick = function() { $("jsonBox").scrollIntoView({ behavior: "smooth" }); };
+  $("touchPointer").onchange = runTouch;
+  $("touchGesture").onchange = runTouch;
+
   // ---- MCP (AI agents) tab: real JSON-RPC 2.0 calls to POST /mcp on the live server ----
   var MCP_BASE = "https://mouse-path-api.onrender.com";
   var MCP_PRESETS = {
@@ -2728,7 +2886,10 @@
     generate_journey: { steps: [[100, 100], [400, 250], [700, 450]], seed: 1 },
     generate_type: { text: "Hello from MCP", seed: 1, wpm: 65 },
     generate_scroll: { ticks: 4, bursts: 2, seed: 1, os: "windows" },
-    generate_session: { seed: 1, actions: 4 }
+    generate_session: { seed: 1, actions: 4 },
+    generate_touch: { gesture: "swipe", start: [140, 360], end: [740, 180], seed: 12 },
+    generate_pen: { gesture: "swipe", start: [140, 360], end: [740, 180], seed: 12 },
+    generate_accessibility: { profile: "mild_tremor", start: [120, 260], end: [760, 260], seed: 7 }
   };
   var mcpId = 0;
   function mcpRequest() {
