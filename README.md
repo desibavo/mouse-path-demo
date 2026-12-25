@@ -1,27 +1,164 @@
-![Mouse Path](media/01-banner.gif)
+<!-- Mouse Path public showcase -->
+<p align="center">
+  <img src="media/01-banner.gif" alt="Mouse Path — Natural Pointer Motion" width="100%">
+</p>
 
-# Mouse Path — Live Demo
+<h1 align="center">Mouse Path</h1>
 
-Open the live demo: [https://desibavo.github.io/mouse-path-demo/](https://desibavo.github.io/mouse-path-demo/)
+<p align="center">
+  <strong>Pointer, touch, pen, typing and scroll motion, calibrated on real recorded human movement.</strong><br>
+  Curved paths, natural speed changes, small end corrections, real click timing, typing rhythm and reading pauses — generated, played back and scored.
+</p>
 
-> **Please note: this repository is only the public live demo.** It is a small part of Mouse Path that you can try in the browser.
->
-> **The full Mouse Path repository is private** and has many more features:
-> - native libraries in **4 languages: Python, JavaScript/TypeScript, Rust and Go**
-> - a **command line (CLI)**, an **HTTP API server** and **Docker** images
-> - the full set of features made from real recordings: **laptop trackpad** (`style="trackpad"`), **125 / 500 / 1000 Hz mouse polling clocks** (`poll_hz`), **phone touch** (`tap`, `long_press`, `swipe`, `flick_scroll`), **tablet pen with pressure and tilt**, **accessibility and tremor profiles**, **Playwright helpers** (`humanize(page)` including `page.locator(...).click()`, and `wait_and_wander(..., until=...)`), **continuous multi-point cursor chaining (`journey`) with compact `index,code,timestamp_ms,x,y;` stream export (`format_event_stream`)**, **2-step drag**, **persona files**, and **the same seeds giving the same result in every language**
->
-> The pictures in the section "More in the full Mouse Path" below come from the full private Mouse Path. The live demo page and its API here offer the features listed under "What you can test".
+<p align="center">
+  <a href="https://desibavo.github.io/mouse-path-demo/"><img src="https://img.shields.io/badge/Open%20the%20Live%20Demo-Try%20it%20in%20your%20browser-22d3ee?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the live interactive demo"></a>
+  <a href="https://desibavo.github.io/mouse-path-demo/#journey"><img src="https://img.shields.io/badge/Journey%20%2F%2060%20Hz%20Stream-Plays%20on%20GitHub%20Pages-a78bfa?style=for-the-badge" alt="Open the Journey / 60 Hz Stream tab"></a>
+</p>
 
-Mouse Path makes pointer moves that look like a real person made them.
+<p align="center">
+  <a href="https://desibavo.github.io/mouse-path-demo/"><strong>▶ https://desibavo.github.io/mouse-path-demo/</strong></a>
+</p>
 
-- The path is **curved**, not a straight line.
-- The speed **changes**: slow at the start, faster in the middle, slow again near the end.
-- Near the end there can be a **small correction**, like a real hand.
-- It can also **click, drag, hover, scroll and type** with natural timing.
-- It can **score** any path and say how close it is to a real person's move.
+> **About this repository:** this is the **public showcase / demo** for Mouse Path — a small part you can open and try in your browser.
+> **The full multi-language Mouse Path engine lives in the private repository.** It adds native libraries for Python, JavaScript/TypeScript, Rust and Go, a CLI, an HTTP API server and Docker images, plus the extra input devices and profiles shown further down.
 
-Every picture below is real output from Mouse Path.
+**What Mouse Path does**
+
+- Moves the pointer on a **curve**, not a straight line.
+- Changes **speed** like a hand: slow start, faster middle, slow landing.
+- Adds a **small correction** near the end when aiming at a small target, like a real hand.
+- **Clicks, drags, hovers, scrolls and types** with natural timing.
+- **Scores** any path from 0 to 100% and labels it human-like, unclear or machine-like.
+
+Every picture on this page is real output from Mouse Path.
+
+## Why Mouse Path?
+
+Simple synthetic motion is easy to spot: a straight line at one even speed. Real people move differently. Mouse Path is built to follow real recorded human motion instead.
+
+| | Plain synthetic curve (straight line) | Mouse Path (calibrated on real human motion) |
+|---|---|---|
+| Shape | Straight line from start to end | Curved path, with a different curve on every seed |
+| Speed | One even speed the whole way | Speeds up, then slows down (bell-shaped speed curve) |
+| Landing | Stops exactly, with no correction | Can go a little past a small target, then corrects onto it |
+| Resting on a button | Frozen on one pixel | Subtle hover drift inside the target |
+| Timing | Fixed gaps | Natural click holds, typing rhythm and reading pauses |
+| Realism score (scoring GIF) | 0.308% — machine-like | 100.0% — human-like |
+
+**Checked against real human moves (3,000 cases).** Each case used the same start and end for a real human move, a Mouse Path move and a straight line. Mean human-likeness score, from 0.00 (machine-like) to 1.00 (human-like), 1,000 cases per source:
+
+| Source (1,000 cases each) | Real human | Mouse Path | Straight line |
+|---|---:|---:|---:|
+| Desktop | 0.875 | 0.865 | 0.202 |
+| Web pages | 0.919 | 0.928 | 0.168 |
+| Search pages | 0.870 | 0.938 | 0.192 |
+
+Mouse Path scores almost the same as real human moves, and far above the straight line. A closeness score (ROC-AUC) near 0.50 means two sources can barely be told apart: real human vs Mouse Path is 0.511 (desktop) and 0.508 (web pages), while real human vs straight line is 0.976 (desktop) and 0.997 (web pages).
+
+![Real human vs Mouse Path vs straight line](media/19-real-vs-mouse-path.gif)
+
+## See it in action
+
+### Side-by-side: straight line vs Mouse Path
+
+Same start, same end, same time. The straight line keeps one flat speed; Mouse Path curves and changes speed like a hand.
+
+![Straight line compared with Mouse Path, side by side](media/02-compare.gif)
+
+### Pointer actions
+
+Move, click, double-click, right-click, drag & drop and hover — each with its own natural timing.
+
+![Move, click, double-click, right-click, drag and drop, and hover](media/03-actions.gif)
+
+### Personas and speed styles
+
+Six personas move from the same start to the same target, each in its own steady way. Speed styles range from Slow and Careful to Fast and Gamer; the full Mouse Path also has a Trackpad style.
+
+| Personas | Speed styles |
+|---|---|
+| ![Six personas, each with its own curve](media/05-personas.gif) | ![Slow, Careful, Trackpad, Normal, Fast and Gamer styles](media/04-styles.gif) |
+
+### Realism score
+
+Each path gets a score from 0 to 100%. The Mouse Path scores 100.0% (human-like); the straight line and the jittery line score close to 0% (machine-like).
+
+![Realism scoring: Mouse Path vs straight line vs jittery line](media/11-scoring.gif)
+
+### Speed curve, distance and corrections
+
+| Bell-shaped speed curve | Short, medium and long moves |
+|---|---|
+| ![Speed and acceleration heatmap](media/16-speed-curve.gif) | ![Distance scaling](media/07-distances.gif) |
+
+| Overshoot and micro-correction | Hover drift and micro-tremor |
+|---|---|
+| ![Overshoot and micro-correction on a small button](media/06-overshoot.gif) | ![Hover drift while resting on a button](media/13-hover-drift.gif) |
+
+### Clicks, drags and multi-target moves
+
+| Click timing: single, double and right click | Drag & drop / selection |
+|---|---|
+| ![Click timing anatomy](media/17-dwell-clicks.gif) | ![Drag and drop with press, curved drag and release](media/14-drag-select.gif) |
+
+| Multi-target sequence | Seeds and batch variety |
+|---|---|
+| ![Continuous moves across six targets](media/15-multi-target.gif) | ![Twenty unique runs between the same two points](media/18-batch-variety.gif) |
+
+The same seed always gives the exact same path; different seeds give different, natural paths.
+
+![Same seed vs different seeds](media/12-seeds.gif)
+
+### Typing, scrolling and full sessions
+
+| Typing rhythm | Scrolling with reading pauses |
+|---|---|
+| ![Natural typing rhythm with word pauses](media/09-typing.gif) | ![Wheel bursts with reading pauses](media/08-scrolling.gif) |
+
+A full session joins move, click, type, scroll and click Submit into one flow by one steady person.
+
+![Full session: move, click, type, scroll, click Submit](media/10-session.gif)
+
+### More input devices in the full Mouse Path
+
+These pictures are real output of the full private Mouse Path, with fixed seeds. The live demo page and API in this repository do not offer these options; they are shown here so you can see them.
+
+**Laptop trackpad.** `style="trackpad"` makes moves like a finger on a laptop trackpad: a little slower and straighter than the default mouse, with less overshoot.
+
+![Default mouse vs laptop trackpad](media/20-trackpad.gif)
+
+**Mouse polling rates: 125 Hz, 500 Hz and 1000 Hz.** `poll_hz` reads the same move the way a mouse reports it: about every 8 ms at 125 Hz, every 2 ms at 500 Hz and every 1 ms at 1000 Hz.
+
+![Polling rates 125 Hz, 500 Hz and 1000 Hz](media/21-polling.gif)
+
+**Phone touch and tablet pen.** Phone touch makes `swipe`, `tap` and `flick_scroll` gestures with timing from real phone recordings. The tablet pen adds real pen pressure (shown by the stroke width) and tilt (shown by the dial).
+
+![Phone touch and tablet pen](media/22-touch-pen.gif)
+
+**Accessibility and tremor profiles.** `accessibility` shows how a motor impairment can change pointing, for accessibility testing: mild tremor, strong tremor, slow pointer, and many corrections near the target.
+
+![Accessibility and tremor profiles](media/23-accessibility.gif)
+
+## What the Full Engine Includes
+
+The full multi-language engine is in the **private** Mouse Path repository. This public demo shows a part of it.
+
+| Area | In the full engine (private) | In this public demo |
+|---|---|---|
+| Languages & delivery | Same results in **Python, JavaScript/TypeScript, Rust and Go**; a **CLI**, an **HTTP API** server and **Docker** images; the same seed gives the same result in every language | Browser demo page and a small demo API |
+| Journeys & streams | Continuous **multi-point cursor journeys** (`journey`) and compact **60 Hz event streams** (`format_event_stream`, `index,code,timestamp_ms,x,y;`) | **Journey / 60 Hz Stream** tab plays real saved journeys and streams |
+| Precision & browser automation | High-DPI (`dpr`) sub-pixel precision, snappy **1–8 px** micro-nudges, click spread inside the button, and live **Playwright** helpers (`humanize(page)`) with click and drag-and-drop re-aiming when a target or drop zone moves | Move, click, double-click, right-click, drag and hover paths |
+| Input devices | Laptop **trackpad**, **125 / 500 / 1000 Hz** mouse polling, phone **touch**, stylus **pen** with pressure and tilt, keyboard **typing**, **scroll** physics, and **accessibility** and tremor profiles | Mouse styles (slow, careful, normal, fast, gamer), typing and scrolling tabs |
+| Calibration | Built from real recorded human motion: real calibration from human-motion datasets, with no synthetic upsampling | Same motion model, through the demo API |
+| Personas & seeds | 8 personas, persona files, repeatable seeds | 8 personas on the demo page, fresh seed per run or Lock Seed |
+
+## About This Demo
+
+- **This repository is the public showcase / demo.** The full multi-language engine lives in the private repository.
+- **Live page:** [https://desibavo.github.io/mouse-path-demo/](https://desibavo.github.io/mouse-path-demo/)
+- **What works on GitHub Pages (static):** the **Journey / 60 Hz Stream** tab. It plays real saved journey output from the full Mouse Path, stored in `journey-data.js`, so it works without any server. Open it directly: [Journey / 60 Hz Stream](https://desibavo.github.io/mouse-path-demo/#journey).
+- **What needs the live demo server:** the Generate Path, Draw & Score, Typing, Scrolling and Full Session tabs call the demo API (`/api/...`). GitHub Pages only serves static files, so on the GitHub Pages address these tabs cannot reach the API and the status pill shows offline. They work when the page is served by the live demo server.
+- The demo API is for testing by a few people and may be restarted from time to time.
 
 ## All features
 
@@ -46,179 +183,6 @@ Every picture below is real output from Mouse Path.
 | Seeds & batch variety | Same seed repeats identically; different seeds spread naturally |
 | 6-tab live tester & API | Test paths, scoring, typing, scrolling, full sessions, and multi-point journeys with the 60 Hz event stream |
 | Full Mouse Path only (private) | Laptop trackpad, 125 / 500 / 1000 Hz polling, phone touch, tablet pen, accessibility and tremor profiles, 2-step drag, persona files, libraries in Python, JS, Rust and Go, CLI, HTTP API server, Docker |
-
-## Straight line vs Mouse Path
-
-A straight line moves at one even speed. A real hand does not.
-Mouse Path makes a curved path that speeds up and then slows down.
-
-![Straight line compared with Mouse Path](media/02-compare.gif)
-
-## Pointer actions
-
-Mouse Path can do the common pointer actions:
-**Move**, **Click**, **Double-Click**, **Right-Click**, **Drag & Drop** and **Hover**.
-Each action has its own natural timing, like the gap between two clicks.
-
-![Pointer actions](media/03-actions.gif)
-
-## Speed styles
-
-Pick a style: **Slow**, **Careful**, **Normal**, **Fast** or **Gamer**. The full Mouse Path also has **Trackpad**.
-Slow and Careful take more time. Fast and Gamer are quicker.
-Every style still keeps a natural speed pattern.
-
-![Speed styles](media/04-styles.gif)
-
-## Personas
-
-A persona is one steady "person".
-Give the same persona number and the moves keep that person's own speed, curve and timing.
-Here six personas go from the same start to the same target, each in its own way.
-
-![Personas](media/05-personas.gif)
-
-## Overshoot and micro-correction
-
-When people aim at a small button, they often go a little past it.
-Then they make a small correction back onto the button.
-Mouse Path does the same.
-
-![Overshoot and micro-correction](media/06-overshoot.gif)
-
-## Distance scaling
-
-A short move is quick. A long move across the screen takes more time.
-Mouse Path changes the time and the shape with the distance, like real people do.
-
-![Distance scaling](media/07-distances.gif)
-
-## Scrolling
-
-People scroll in bursts, then stop to read.
-Mouse Path makes wheel steps in bursts of different lengths, with reading pauses in between.
-
-![Natural scrolling](media/08-scrolling.gif)
-
-## Typing rhythm
-
-People do not press keys at a fixed speed.
-The time between keys changes, and there are longer pauses between words.
-Sometimes a typo is made and fixed.
-
-![Typing rhythm](media/09-typing.gif)
-
-## Full session
-
-A session joins many steps into one flow, done by one steady person:
-move to the input, click it, type, scroll, move to Submit, and click Submit.
-
-![Full session](media/10-session.gif)
-
-## Realism scoring
-
-Any path can be scored.
-The score goes from 0 to 100%: higher means more like a real person.
-A Mouse Path scores about **100% (human-like)**.
-A straight line or a jittery line scores close to **0% (machine-like)**.
-
-![Realism scoring](media/11-scoring.gif)
-
-## Real human vs Mouse Path (3,000 cases)
-
-Mouse Path was compared with real human moves and with a plain straight line.
-Each case used the same start and end for all three: a real human move, a Mouse Path move, and a straight line.
-The score goes from 0.00 (machine-like) to 1.00 (human-like). 1,000 cases for each source:
-
-![Real human vs Mouse Path vs Straight line](media/19-real-vs-mouse-path.gif)
-
-| Source (1,000 cases each) | Real human | Mouse Path | Straight line | Gap (real minus Mouse Path) | Closeness, real vs Mouse Path (ROC-AUC) |
-|---|---:|---:|---:|---:|---:|
-| Desktop | 0.875 | 0.865 | 0.202 | +0.010 | 0.511 |
-| Web pages | 0.919 | 0.928 | 0.168 | -0.009 | 0.508 |
-| Search pages | 0.870 | 0.938 | 0.192 | -0.068 | 0.418 |
-
-- The numbers are mean scores. Mouse Path scores almost the same as real human moves, and far above the straight line.
-- A closeness (ROC-AUC) of 0.50 means real human moves and Mouse Path can barely be told apart. Real vs straight line: 0.976 (desktop) and 0.997 (web pages), so a straight line is easily spotted.
-- Gap by distance (desktop): +0.010 (20-99 px), +0.017 (100-299 px), +0.009 (300-699 px), -0.020 (700-1500 px).
-
-## Seeds
-
-A seed is a number that controls the result.
-The **same seed** with the same settings always gives the **exact same path**.
-**Different seeds** give different, natural paths.
-
-On the demo page, every run picks a **fresh random seed** by default, so you see a new path each time.
-Tick **Lock Seed** to repeat the exact same seed.
-
-![Seeds](media/12-seeds.gif)
-
-## Hover drift and micro-tremor
-
-A real hand resting on a button never freezes to a single pixel.
-Mouse Path creates subtle organic drift inside the target area while hovering.
-
-![Hover drift and micro-tremor](media/13-hover-drift.gif)
-
-## Drag and drop selection
-
-A drag is more than a line: it starts with a press-and-hold dwell, follows a curved arc, slows near the drop zone, and releases cleanly.
-
-![Drag and drop selection](media/14-drag-select.gif)
-
-## Multi-target sequence
-
-Moving across several buttons on a screen creates varied arc heights, distances, and natural pauses between each click.
-
-![Multi-target sequence](media/15-multi-target.gif)
-
-## Speed and acceleration heatmap
-
-Real pointer motion forms a smooth bell-shaped speed curve — slow start, high peak in the middle, slow landing — instead of a flat robotic line.
-
-![Speed and acceleration heatmap](media/16-speed-curve.gif)
-
-## Click timing anatomy
-
-Single-click, double-click, and right-click each have their own real millisecond timing across approach, press-hold dwell, and inter-click gap.
-
-![Click timing anatomy](media/17-dwell-clicks.gif)
-
-## Batch variety (20 unique runs)
-
-Twenty real runs between the same start and target points fan out with natural organic spread — never repeating the exact same path twice.
-
-![Batch variety across 20 runs](media/18-batch-variety.gif)
-
-## More in the full Mouse Path
-
-These pictures are real output of the full private Mouse Path, with fixed seeds.
-The live demo page and API in this repository do not offer these options; they are shown here so you can see them.
-
-### Laptop trackpad
-
-`style="trackpad"` makes moves like a finger on a laptop trackpad: a little slower and straighter than the default mouse, with less overshoot.
-
-![Default mouse vs laptop trackpad](media/20-trackpad.gif)
-
-### Mouse polling rates: 125 Hz, 500 Hz and 1000 Hz
-
-`poll_hz` reads the same move the way a mouse reports it: about every 8 ms at 125 Hz, every 2 ms at 500 Hz and every 1 ms at 1000 Hz.
-
-![Polling rates 125 Hz, 500 Hz and 1000 Hz](media/21-polling.gif)
-
-### Phone touch and tablet pen
-
-Phone touch makes `swipe`, `tap` and `flick_scroll` gestures with timing from real phone recordings.
-The tablet pen adds real pen pressure (shown by the stroke width) and tilt (shown by the dial).
-
-![Phone touch and tablet pen](media/22-touch-pen.gif)
-
-### Accessibility and tremor profiles
-
-`accessibility` shows how a motor impairment can change pointing, for accessibility testing: mild tremor, strong tremor, slow pointer, and many corrections near the target.
-
-![Accessibility and tremor profiles](media/23-accessibility.gif)
 
 ## What you can test
 
