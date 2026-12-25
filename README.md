@@ -226,6 +226,8 @@ The full multi-language engine is in the **private** Mouse Path repository. This
 
 In short: on GitHub Pages you can try every tab and see real Mouse Path output. A live server is only needed when you want any seed, any text, or live scoring of a new drawing.
 
+**Live API from GitHub Pages.** The page can also call a separate Mouse Path API server (for example the free Go server described by `render.yaml` in the full repository). Set `LIVE_API_BASE` near the end of `index.html` to the server address, or open the page with `?api=https://your-server` to try one. The small badge at the top shows which mode is active: **Live server** or **Saved demo data**. The first call can take up to a minute when a free server is waking up; the badge then says **Waking free server…**. If the live server is asleep, too slow, busy or returns an error, the page automatically uses the saved demo data, so all 6 tabs keep working.
+
 ## All features
 
 | Feature | What it does |
