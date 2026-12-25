@@ -1,0 +1,26 @@
+﻿name: Keep Demo API Warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check health and send a sample path request
+        run: |
+          set -e
+          curl -fsS --max-time 60 https://mouse-path-api.onrender.com/api/health
+          echo ""
+          SEED=$(( (RANDOM % 9000) + 1000 ))
+          SX=$(( 50 + (RANDOM % 250) ))
+          SY=$(( 50 + (RANDOM % 250) ))
+          EX=$(( 450 + (RANDOM % 450) ))
+          EY=$(( 200 + (RANDOM % 350) ))
+          curl -fsS --max-time 60 -X POST https://mouse-path-api.onrender.com/api/generate \
+            -H "Content-Type: application/json" \
+            -d "{\"sx\":${SX},\"sy\":${SY},\"ex\":${EX},\"ey\":${EY},\"seed\":${SEED},\"style\":\"normal\"}" \
+            > /dev/null
+          echo "Warm check ok (seed=${SEED})"
