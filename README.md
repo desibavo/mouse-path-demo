@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://desibavo.github.io/mouse-path-demo/"><img src="https://img.shields.io/badge/Open%20the%20Live%20Demo-Try%20it%20in%20your%20browser-22d3ee?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the live interactive demo"></a>
-  <a href="https://desibavo.github.io/mouse-path-demo/#journey"><img src="https://img.shields.io/badge/Journey%20%2F%2060%20Hz%20Stream-Plays%20on%20GitHub%20Pages-a78bfa?style=for-the-badge" alt="Open the Journey / 60 Hz Stream tab"></a>
+  <a href="https://desibavo.github.io/mouse-path-demo/#journey"><img src="https://img.shields.io/badge/All%206%20Tabs-Work%20on%20GitHub%20Pages-a78bfa?style=for-the-badge" alt="Open the Journey / 60 Hz Stream tab"></a>
 </p>
 
 <p align="center">
@@ -156,8 +156,8 @@ The full multi-language engine is in the **private** Mouse Path repository. This
 
 - **This repository is the public showcase / demo.** The full multi-language engine lives in the private repository.
 - **Live page:** [https://desibavo.github.io/mouse-path-demo/](https://desibavo.github.io/mouse-path-demo/)
-- **What works on GitHub Pages (static):** the **Journey / 60 Hz Stream** tab. It plays real saved journey output from the full Mouse Path, stored in `journey-data.js`, so it works without any server. Open it directly: [Journey / 60 Hz Stream](https://desibavo.github.io/mouse-path-demo/#journey).
-- **What needs the live demo server:** the Generate Path, Draw & Score, Typing, Scrolling and Full Session tabs call the demo API (`/api/...`). GitHub Pages only serves static files, so on the GitHub Pages address these tabs cannot reach the API and the status pill shows offline. They work when the page is served by the live demo server.
+- **What works on GitHub Pages (static):** **all 6 interactive tabs** work live on GitHub Pages: Generate Path, Draw & Score, Typing, Scrolling, Full Session, and Journey / 60 Hz Stream. They play real precomputed Mouse Path engine runs saved in `static-demo-data.js` and `journey-data.js`, so every tab works without any server. You can press Generate, Replay, Score, Run Typing, Run Scroll and Run Session, and switch styles, personas, presets and seeds. Open it directly: [Mouse Path Live Demo](https://desibavo.github.io/mouse-path-demo/).
+- **What the live demo server adds:** when the page is served by the live demo server, the tabs call the demo API (`/api/...`) and the live API unlocks custom arbitrary parameters, such as any start and target point, any seed, and any text.
 - The demo API is for testing by a few people and may be restarted from time to time.
 
 ## All features

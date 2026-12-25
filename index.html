@@ -540,7 +540,7 @@
     </div>
     <div class="heroNote">
       <b>This page is the public showcase / demo.</b> The full multi-language Mouse Path engine (Python, JavaScript/TypeScript, Rust and Go, CLI, HTTP API and Docker) lives in the private repository.
-      <br><b>On GitHub Pages:</b> the <b>Journey / 60 Hz Stream</b> tab plays real saved journeys right here, with no server. The other tabs call the demo API, so they need the page to be served by the live demo server.
+      <br><b>On GitHub Pages:</b> <b>all 6 interactive tabs work live</b> right here, with no server. They play real precomputed Mouse Path engine runs, so you can generate, replay, score, type, scroll, run a session and switch styles, personas and seeds. When this page is served by the live demo server, the live API unlocks custom arbitrary parameters.
     </div>
   </div>
 </header>
@@ -551,7 +551,7 @@
   <button id="tabType">Typing</button>
   <button id="tabScroll">Scrolling</button>
   <button id="tabSession">Full Session</button>
-  <button id="tabJourney">Journey / 60 Hz Stream<span class="tabTag">works on GitHub Pages</span></button>
+  <button id="tabJourney">Journey / 60 Hz Stream<span class="tabTag">saved real runs</span></button>
 
 </div>
 
@@ -854,15 +854,15 @@
   <h2>Feature Highlights</h2>
   <p class="galleryLead">Every picture below is real output from Mouse Path.</p>
   <div class="galleryGrid">
-    <figure><img src="media/02-compare.gif" alt="Straight line compared with Mouse Path" loading="lazy"><figcaption><b>Straight line vs Mouse Path.</b> Same start, end and time: the straight line keeps one flat speed, Mouse Path curves and changes speed.</figcaption></figure>
-    <figure><img src="media/05-personas.gif" alt="Personas with distinct motion styles" loading="lazy"><figcaption><b>Personas.</b> Each persona moves from the same start to the same target in its own steady way.</figcaption></figure>
-    <figure><img src="media/19-real-vs-mouse-path.gif" alt="Real human vs Mouse Path vs straight line scores" loading="lazy"><figcaption><b>Real human vs Mouse Path.</b> Mean scores over 3,000 cases, next to a plain straight line.</figcaption></figure>
-    <figure><img src="media/16-speed-curve.gif" alt="High-contrast speed curve heatmap" loading="lazy"><figcaption><b>Speed curve.</b> Slow start, fast middle, slow landing, instead of a flat line.</figcaption></figure>
-    <figure><img src="media/09-typing.gif" alt="Natural typing rhythm with pauses and fixes" loading="lazy"><figcaption><b>Typing rhythm.</b> Key timing changes, with longer pauses between words.</figcaption></figure>
-    <figure><img src="media/10-session.gif" alt="Full multi-step session workflow" loading="lazy"><figcaption><b>Full session.</b> Move, click, type, scroll and click Submit as one steady person.</figcaption></figure>
-    <figure><img src="media/18-batch-variety.gif" alt="Twenty unique paths across different seeds" loading="lazy"><figcaption><b>Batch variety.</b> Twenty runs between the same two points, each with its own natural curve.</figcaption></figure>
-    <figure><img src="media/20-trackpad.gif" alt="Default mouse vs laptop trackpad" loading="lazy"><figcaption><b>Laptop trackpad</b> (full Mouse Path). Slower and straighter than the default mouse, with less overshoot.</figcaption></figure>
-    <figure><img src="media/22-touch-pen.gif" alt="Phone touch and tablet pen" loading="lazy"><figcaption><b>Phone touch and tablet pen</b> (full Mouse Path). Touch gestures, plus pen pressure and tilt.</figcaption></figure>
+    <figure><img src="media/02-compare.gif" alt="Straight line compared with Mouse Path" loading="lazy" decoding="async"><figcaption><b>Straight line vs Mouse Path.</b> Same start, end and time: the straight line keeps one flat speed, Mouse Path curves and changes speed.</figcaption></figure>
+    <figure><img src="media/05-personas.gif" alt="Personas with distinct motion styles" loading="lazy" decoding="async"><figcaption><b>Personas.</b> Each persona moves from the same start to the same target in its own steady way.</figcaption></figure>
+    <figure><img src="media/19-real-vs-mouse-path.gif" alt="Real human vs Mouse Path vs straight line scores" loading="lazy" decoding="async"><figcaption><b>Real human vs Mouse Path.</b> Mean scores over 3,000 cases, next to a plain straight line.</figcaption></figure>
+    <figure><img src="media/16-speed-curve.gif" alt="High-contrast speed curve heatmap" loading="lazy" decoding="async"><figcaption><b>Speed curve.</b> Slow start, fast middle, slow landing, instead of a flat line.</figcaption></figure>
+    <figure><img src="media/09-typing.gif" alt="Natural typing rhythm with pauses and fixes" loading="lazy" decoding="async"><figcaption><b>Typing rhythm.</b> Key timing changes, with longer pauses between words.</figcaption></figure>
+    <figure><img src="media/10-session.gif" alt="Full multi-step session workflow" loading="lazy" decoding="async"><figcaption><b>Full session.</b> Move, click, type, scroll and click Submit as one steady person.</figcaption></figure>
+    <figure><img src="media/18-batch-variety.gif" alt="Twenty unique paths across different seeds" loading="lazy" decoding="async"><figcaption><b>Batch variety.</b> Twenty runs between the same two points, each with its own natural curve.</figcaption></figure>
+    <figure><img src="media/20-trackpad.gif" alt="Default mouse vs laptop trackpad" loading="lazy" decoding="async"><figcaption><b>Laptop trackpad</b> (full Mouse Path). Slower and straighter than the default mouse, with less overshoot.</figcaption></figure>
+    <figure><img src="media/22-touch-pen.gif" alt="Phone touch and tablet pen" loading="lazy" decoding="async"><figcaption><b>Phone touch and tablet pen</b> (full Mouse Path). Touch gestures, plus pen pressure and tilt.</figcaption></figure>
   </div>
 </div>
 
@@ -1264,7 +1264,7 @@
       var estWpm = dur > 0 ? Math.round((text.length / 5) / (dur / 60000)) : 0;
       setStats(
         ["Keys", "Duration", "Effective WPM", "Backspaces", "Seed"],
-        [String(info.n_keys || 0), dur + " ms", estWpm + " WPM", String(info.backspaces || 0), String(body.seed)],
+        [String(info.n_keys || 0), dur + " ms", estWpm + " WPM", String(info.backspaces || 0), String(info.seed || body.seed)],
         ["var(--cyan)", "var(--text)", "var(--emerald)", info.backspaces ? "var(--rose)" : "var(--text)", "var(--text)"]
       );
       showJson("POST /api/type", body, data);
@@ -2017,20 +2017,505 @@
     }
   };
 
-  fetch("/api/health").then(function(r) { return r.json(); }).then(function(d) {
-    if (d && d.status === "ok") {
-      $("status").textContent = "live";
-      $("status").className = "pill ok";
-    } else {
-      $("status").textContent = "offline";
-      $("status").className = "pill down";
-    }
-  }).catch(function() {
-    $("status").textContent = "offline";
-    $("status").className = "pill down";
-  });
 
-  setMode("gen");
+  // ---- Static GitHub Pages mode: real saved engine runs, no /api calls ----
+  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+  var STATIC = false;
+  var staticData = null, staticPromise = null;
+  var staticCycle = {};
+  var lastGenSig = null, lastGenScore = null;
+
+  function queryFlag() {
+    try { return new URLSearchParams(location.search).get("static"); } catch (e) { return null; }
+  }
+  function knownStaticHost() {
+    var q = queryFlag();
+    if (q === "1") return true;
+    if (q === "0") return false;
+    if (location.protocol === "file:") return true;
+    if (/\.github\.io$/i.test(location.hostname)) return true;
+    return null;
+  }
+
+  function loadStaticData() {
+    if (staticData) return Promise.resolve(staticData);
+    if (window.MP_STATIC) { staticData = window.MP_STATIC; return Promise.resolve(staticData); }
+    if (staticPromise) return staticPromise;
+    staticPromise = new Promise(function(resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "static-demo-data.js";
+      s.onload = function() { staticData = window.MP_STATIC; resolve(staticData); };
+      s.onerror = function() { staticPromise = null; reject(new Error("Could not load the saved demo data.")); };
+      document.head.appendChild(s);
+    });
+    return staticPromise;
+  }
+
+  function jsonResponse(obj, status) {
+    return new Response(JSON.stringify(obj), { status: status || 200, headers: { "Content-Type": "application/json" } });
+  }
+
+  function savedSeeds() { return (staticData.meta.seeds || [37, 11, 58]).slice(); }
+
+  function pickSavedSeed(group, requested, inputId, lockId) {
+    var seeds = savedSeeds();
+    var locked = lockId && $(lockId).checked;
+    var chosen;
+    if (seeds.indexOf(requested) >= 0) {
+      chosen = requested;
+      staticCycle[group] = seeds.indexOf(requested);
+    } else if (locked && seeds.indexOf(requested) >= 0) {
+      chosen = requested;
+    } else {
+      var idx = staticCycle[group];
+      if (idx == null) idx = Math.max(0, seeds.indexOf(37));
+      else idx = (idx + 1) % seeds.length;
+      staticCycle[group] = idx;
+      chosen = seeds[idx];
+    }
+    if (inputId && $(inputId)) $(inputId).value = String(chosen);
+    return chosen;
+  }
+
+  function unpackPtr(rows) {
+    var out = [], t = 0, x = 0, y = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      t += r[0]; x += r[1]; y += r[2];
+      var e = { t: t, type: "move", x: x, y: y };
+      var k = r[3];
+      if (k === "d") { e.type = "down"; e.button = "left"; }
+      else if (k === "dr") { e.type = "down"; e.button = "right"; }
+      else if (k === "u") { e.type = "up"; e.button = "left"; }
+      else if (k === "ur") { e.type = "up"; e.button = "right"; }
+      else if (k === "h") { e.phase = "hover"; }
+      out.push(e);
+    }
+    return out;
+  }
+
+  function warpEvents(events, s1, e1) {
+    var s0 = staticData.meta.base_start, e0 = staticData.meta.base_end;
+    var v0x = e0[0] - s0[0], v0y = e0[1] - s0[1];
+    var v1x = e1[0] - s1[0], v1y = e1[1] - s1[1];
+    var l0 = Math.hypot(v0x, v0y) || 1;
+    var l1 = Math.hypot(v1x, v1y);
+    var scale = l1 / l0;
+    var rot = Math.atan2(v1y, v1x) - Math.atan2(v0y, v0x);
+    var c = Math.cos(rot) * scale, s = Math.sin(rot) * scale;
+    return events.map(function(ev) {
+      var dx = ev.x - s0[0], dy = ev.y - s0[1];
+      var ne = {};
+      for (var k in ev) ne[k] = ev[k];
+      ne.x = Math.round(s1[0] + dx * c - dy * s);
+      ne.y = Math.round(s1[1] + dx * s + dy * c);
+      return ne;
+    });
+  }
+
+  function genKey(action, style, persona, seed) {
+    var G = staticData.generate;
+    var exact = [action, style || "", persona || "", String(seed)].join("|");
+    if (G[exact]) return exact;
+    var tries = [];
+    if (persona) tries.push([action, "", String(persona), String(seed)].join("|"));
+    if (style) tries.push([action, style, "", String(seed)].join("|"));
+    tries.push([action, "", "", String(seed)].join("|"));
+    tries.push([action, "normal", "", String(seed)].join("|"));
+    for (var i = 0; i < tries.length; i++) if (G[tries[i]]) return tries[i];
+    return exact;
+  }
+
+  function staticGenerate(body) {
+    var action = body.action || "move";
+    var style = body.style || "";
+    var persona = body.persona ? String(body.persona) : "";
+    var seed = pickSavedSeed("gen", Number(body.seed), "seed", "lockSeed");
+    var key = genKey(action, style, persona, seed);
+    var run = staticData.generate[key];
+    if (!run) return jsonResponse({ error: "saved run not found" }, 404);
+    var events = unpackPtr(run.e);
+    var s1 = [Number(body.sx), Number(body.sy)];
+    var e1 = [Number(body.ex), Number(body.ey)];
+    if (!isFinite(s1[0])) s1 = staticData.meta.base_start.slice();
+    if (!isFinite(e1[0])) e1 = staticData.meta.base_end.slice();
+    events = warpEvents(events, s1, e1);
+    var mvs = events.filter(function(e) { return e.type === "move"; });
+    var dur = events.length ? events[events.length - 1].t : 0;
+    lastGenSig = mvs.length + "|" + dur + "|" + (mvs.length ? mvs[mvs.length - 1].x + "," + mvs[mvs.length - 1].y : "");
+    lastGenScore = run.s == null ? null : { score: run.s, label: run.l, moves: 1, events: mvs.length, saved_seed: seed };
+    return jsonResponse({
+      events: events,
+      info: { action: action, n_moves: mvs.length, duration_ms: dur, seed: seed, style: style || undefined, persona: persona ? Number(persona) : undefined, source: "saved real engine run" }
+    });
+  }
+
+  function drawFeats(pts, times) {
+    var n = pts.length;
+    if (n < 2) return null;
+    var segs = [], path = 0;
+    for (var i = 1; i < n; i++) {
+      var d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+      var dt = Math.max(1, times[i] - times[i-1]);
+      segs.push(d / dt);
+      path += d;
+    }
+    var chord = Math.hypot(pts[n-1][0] - pts[0][0], pts[n-1][1] - pts[0][1]);
+    var straight = path ? chord / path : 1;
+    var mean = 0;
+    for (var a = 0; a < segs.length; a++) mean += segs[a];
+    mean /= segs.length;
+    var varr = 0;
+    for (var b = 0; b < segs.length; b++) varr += (segs[b] - mean) * (segs[b] - mean);
+    varr /= segs.length;
+    var cv = mean ? Math.sqrt(varr) / mean : 0;
+    var peakI = 0;
+    for (var c = 1; c < segs.length; c++) if (segs[c] > segs[peakI]) peakI = c;
+    var peak = peakI / Math.max(1, segs.length - 1);
+    var flips = 0, prev = null;
+    for (var j = 1; j < n; j++) {
+      var ang = Math.atan2(pts[j][1] - pts[j-1][1], pts[j][0] - pts[j-1][0]);
+      if (prev != null) {
+        var da = Math.abs((ang - prev + Math.PI) % (2 * Math.PI) - Math.PI);
+        if (da > 1.2) flips++;
+      }
+      prev = ang;
+    }
+    var dur = times[n-1] - times[0];
+    return [straight, cv, peak, flips / Math.max(1, n - 2), Math.log1p(Math.max(0, dur)), Math.log1p(Math.max(0, path))];
+  }
+
+  function nearestScore(f) {
+    var lib = staticData.score_lib || [];
+    var dims = 6;
+    var mean = [0,0,0,0,0,0], sd = [0,0,0,0,0,0];
+    for (var i = 0; i < lib.length; i++) for (var d = 0; d < dims; d++) mean[d] += lib[i][d];
+    for (var d2 = 0; d2 < dims; d2++) mean[d2] /= Math.max(1, lib.length);
+    for (var i2 = 0; i2 < lib.length; i2++) for (var d3 = 0; d3 < dims; d3++) sd[d3] += (lib[i2][d3] - mean[d3]) * (lib[i2][d3] - mean[d3]);
+    for (var d4 = 0; d4 < dims; d4++) sd[d4] = Math.sqrt(sd[d4] / Math.max(1, lib.length)) || 1;
+    var best = null, bestD = Infinity;
+    for (var k = 0; k < lib.length; k++) {
+      var dist = 0;
+      for (var d5 = 0; d5 < dims; d5++) {
+        var z = (f[d5] - lib[k][d5]) / sd[d5];
+        dist += z * z;
+      }
+      if (dist < bestD) { bestD = dist; best = lib[k]; }
+    }
+    if (!best) return { score: 0, label: "unclear" };
+    return { score: best[6], label: best[7], matched_saved_score: true };
+  }
+
+  function staticScore(body) {
+    if (body && body.events) {
+      var mvs = body.events.filter(function(e) { return e.type === "move" && typeof e.x === "number"; });
+      var dur = mvs.length ? mvs[mvs.length - 1].t : 0;
+      var sig = mvs.length + "|" + dur + "|" + (mvs.length ? mvs[mvs.length - 1].x + "," + mvs[mvs.length - 1].y : "");
+      if (lastGenScore && sig === lastGenSig) return jsonResponse(lastGenScore);
+      var pts = mvs.map(function(e) { return [e.x, e.y]; });
+      var ts = mvs.map(function(e) { return e.t; });
+      var f = drawFeats(pts, ts);
+      if (!f) return jsonResponse({ error: "path too short to score" }, 400);
+      var ns = nearestScore(f);
+      ns.moves = 1; ns.events = mvs.length;
+      return jsonResponse(ns);
+    }
+    var points = (body && body.points) || [];
+    var times = (body && body.times) || [];
+    if (points.length < 4) return jsonResponse({ error: "path too short to score" }, 400);
+    var ff = drawFeats(points, times);
+    var out = nearestScore(ff);
+    out.moves = 1;
+    out.events = points.length;
+    out.note = "Static mode shows the real engine score of the closest saved stroke.";
+    return jsonResponse(out);
+  }
+
+  function unpackKeys(rows) {
+    var out = [], t = 0;
+    for (var i = 0; i < rows.length; i++) {
+      t += rows[i][0];
+      out.push({ t: t, type: rows[i][1] ? "down" : "up", key: rows[i][2] });
+    }
+    return out;
+  }
+
+  function retargetTyping(events, want) {
+    var chars = Array.from(want || "");
+    var ci = 0;
+    var out = [];
+    var lastCharDownT = 0;
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i];
+      var k = e.key || "";
+      if (k === "Shift" || k === "Backspace" || k === "Control" || k === "Alt") {
+        out.push(e);
+        continue;
+      }
+      if (k.length === 1) {
+        if (ci < chars.length) {
+          var ne = { t: e.t, type: e.type, key: chars[ci] };
+          out.push(ne);
+          if (e.type === "up") ci++;
+        }
+        continue;
+      }
+      out.push(e);
+    }
+    // if requested text is longer, append remaining characters using the median down gap
+    if (ci < chars.length) {
+      var downs = events.filter(function(e) { return e.type === "down" && (e.key || "").length === 1; });
+      var gaps = [];
+      for (var g = 1; g < downs.length; g++) gaps.push(Math.max(20, downs[g].t - downs[g-1].t));
+      gaps.sort(function(a, b) { return a - b; });
+      var gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 120;
+      var t = events.length ? events[events.length - 1].t : 0;
+      while (ci < chars.length) {
+        t += gap;
+        out.push({ t: t, type: "down", key: chars[ci] });
+        out.push({ t: t + 60, type: "up", key: chars[ci] });
+        ci++;
+      }
+    }
+    return out;
+  }
+
+  function typingInfo(events) {
+    var downs = events.filter(function(e) { return e.type === "down" && !e.repeat; });
+    var backs = downs.filter(function(e) { return e.key === "Backspace"; }).length;
+    var keys = downs.filter(function(e) { return ["Shift", "Control", "Alt", "Meta"].indexOf(e.key) < 0; }).length;
+    var dur = events.length ? events[events.length - 1].t : 0;
+    return { action: "type", n_keys: keys, backspaces: backs, duration_ms: dur };
+  }
+
+  function staticType(body) {
+    var text = String(body.text || staticData.meta.type_text);
+    var wpm = Number(body.wpm) || 68;
+    var ty = body.typos ? "1" : "0";
+    var seed = pickSavedSeed("type", Number(body.seed), "typeSeed", "lockTypeSeed");
+    var key = [text, String(wpm), ty, String(seed)].join("|");
+    var run = staticData.typing[key];
+    var savedText = text;
+    if (!run) {
+      savedText = staticData.meta.type_text;
+      run = staticData.typing[[savedText, String(wpm), ty, String(seed)].join("|")];
+    }
+    if (!run) return jsonResponse({ error: "saved typing run not found" }, 404);
+    var events = unpackKeys(run.e);
+    if (text !== savedText) events = retargetTyping(events, text);
+    var info = typingInfo(events);
+    info.seed = seed;
+    info.source = text === savedText ? "saved real engine run" : "saved real engine timing, matched to this text";
+    return jsonResponse({ events: events, info: info });
+  }
+
+  function unpackScroll(rows, down) {
+    var out = [], t = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      t += r[0];
+      if (r[1] === "w") out.push({ t: t, type: "wheel", x: 450, y: 260, delta: down ? -120 : 120, burst: r[2] });
+      else if (r[1] === "s") out.push({ t: t, type: "pause_start", duration_ms: r[3], burst: r[2] });
+      else out.push({ t: t, type: "pause_end", burst: r[2] });
+    }
+    return out;
+  }
+
+  function scrollSummary(events, down, ticks, bursts) {
+    var rows = [];
+    for (var b = 1; b <= bursts; b++) {
+      var wheels = events.filter(function(e) { return e.type === "wheel" && e.burst === b; });
+      var pause = events.filter(function(e) { return e.type === "pause_start" && e.burst === b; })[0];
+      var start = wheels.length ? wheels[0].t : 0;
+      var end = wheels.length ? wheels[wheels.length - 1].t : start;
+      rows.push({ burst: b, ticks: wheels.length || ticks, start_ms: start, scroll_ms: Math.round((end - start) * 10) / 10, read_ms: pause ? pause.duration_ms : 0 });
+    }
+    var reading = 0;
+    rows.forEach(function(r) { reading += r.read_ms || 0; });
+    var dur = events.length ? events[events.length - 1].t : 0;
+    var total = events.filter(function(e) { return e.type === "wheel"; }).length;
+    return {
+      bursts: rows,
+      info: { action: "scroll", direction: down ? "down" : "up", bursts: bursts, ticks_per_burst: ticks, total_ticks: total, reading_ms: Math.round(reading * 10) / 10, duration_ms: dur }
+    };
+  }
+
+  function staticScroll(body) {
+    var down = body.down !== false;
+    var ticks = Number(body.ticks) || 8;
+    var bursts = Number(body.bursts) || 3;
+    var rp = body.read_pause || "normal";
+    var seed = pickSavedSeed("scroll", Number(body.seed), "scrollSeed", "lockScrollSeed");
+    var key = [down ? "1" : "0", String(ticks), String(bursts), rp, String(seed)].join("|");
+    var rows = staticData.scroll[key];
+    if (!rows) return jsonResponse({ error: "saved scroll run not found" }, 404);
+    var events = unpackScroll(rows, down);
+    var sum = scrollSummary(events, down, ticks, bursts);
+    sum.info.seed = seed;
+    sum.info.source = "saved real engine run";
+    return jsonResponse({ events: events, bursts: sum.bursts, info: sum.info });
+  }
+
+  var STEP_IDS = ["move_input", "click_input", "type_text", "move_card", "scroll_read", "submit"];
+  var STEP_LABEL = { move_input: "Move to input", click_input: "Click input", type_text: "Type text", move_card: "Move to preview", scroll_read: "Scroll & read", submit: "Move & click submit" };
+
+  function unpackSession(rows) {
+    var out = [], t = 0, x = 0, y = 0, step = STEP_IDS[0];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r[0] === "S") { step = STEP_IDS[r[1]] || step; continue; }
+      t += r[0];
+      var kind = r[1];
+      var e = { t: t, step: step };
+      if (kind === "m") { x += r[2]; y += r[3]; e.type = "move"; e.x = x; e.y = y; }
+      else if (kind === "d" || kind === "u") { x += r[2]; y += r[3]; e.type = kind === "d" ? "down" : "up"; e.x = x; e.y = y; e.button = "left"; }
+      else if (kind === "kd" || kind === "ku") { e.type = kind === "kd" ? "down" : "up"; e.key = r[2]; }
+      else if (kind === "w") { e.type = "wheel"; e.delta = r[2]; e.x = x; e.y = y; }
+      else { e.type = kind; }
+      out.push(e);
+    }
+    return out;
+  }
+
+  function sessionSteps(events) {
+    var steps = [];
+    STEP_IDS.forEach(function(sid) {
+      var se = events.filter(function(e) { return e.step === sid; });
+      if (!se.length) return;
+      steps.push({ id: sid, label: STEP_LABEL[sid], start_ms: se[0].t, end_ms: se[se.length - 1].t, duration_ms: se[se.length - 1].t - se[0].t, n_events: se.length });
+    });
+    return steps;
+  }
+
+  function retargetSession(events, want) {
+    var chars = Array.from(want || "");
+    var ci = 0;
+    var out = [];
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i];
+      if (e.step === "type_text" && e.key && e.key !== "Shift" && e.key !== "Backspace" && e.key.length === 1) {
+        if (ci < chars.length) {
+          var ne = {};
+          for (var k in e) ne[k] = e[k];
+          ne.key = chars[ci];
+          out.push(ne);
+          if (e.type === "up") ci++;
+        }
+        continue;
+      }
+      out.push(e);
+    }
+    if (ci < chars.length) {
+      var t = 0;
+      for (var j = 0; j < out.length; j++) if (out[j].step === "type_text") t = out[j].t;
+      var extra = [];
+      while (ci < chars.length) {
+        t += 110;
+        extra.push({ t: t, type: "down", key: chars[ci], step: "type_text" });
+        extra.push({ t: t + 55, type: "up", key: chars[ci], step: "type_text" });
+        ci++;
+      }
+      var idx = out.length;
+      for (var q = 0; q < out.length; q++) if (out[q].step === "type_text") idx = q + 1;
+      out = out.slice(0, idx).concat(extra, out.slice(idx));
+    }
+    return out;
+  }
+
+  function staticSession(body) {
+    var text = String(body.text || staticData.meta.session_text);
+    var style = body.style || "";
+    var persona = body.persona ? String(body.persona) : "";
+    var seed = pickSavedSeed("session", Number(body.seed), "sessSeed", "lockSessSeed");
+    var SS = staticData.session;
+    var key = [style, persona, String(seed)].join("|");
+    if (!SS[key]) {
+      if (persona && SS[["normal", persona, String(seed)].join("|")]) key = ["normal", persona, String(seed)].join("|");
+      else if (style && SS[[style, "", String(seed)].join("|")]) key = [style, "", String(seed)].join("|");
+      else key = ["", "", String(seed)].join("|");
+    }
+    var run = SS[key];
+    if (!run) return jsonResponse({ error: "saved session run not found" }, 404);
+    var events = unpackSession(run.e);
+    if (text !== staticData.meta.session_text) events = retargetSession(events, text);
+    var steps = sessionSteps(events);
+    var info = {};
+    for (var k in run.i) info[k] = run.i[k];
+    info.seed = seed;
+    info.n_events = events.length;
+    info.n_steps = steps.length;
+    info.duration_ms = events.length ? events[events.length - 1].t : 0;
+    info.backspaces = events.filter(function(e) { return e.type === "down" && e.key === "Backspace"; }).length;
+    info.source = "saved real engine run";
+    return jsonResponse({ steps: steps, events: events, info: info });
+  }
+
+  function staticApi(url, opts) {
+    var path = String(url).split("?")[0];
+    var body = {};
+    try { if (opts && opts.body) body = JSON.parse(opts.body); } catch (e) { body = {}; }
+    return loadStaticData().then(function() {
+      if (path.indexOf("/api/generate") >= 0) return staticGenerate(body);
+      if (path.indexOf("/api/score") >= 0) return staticScore(body);
+      if (path.indexOf("/api/type") >= 0) return staticType(body);
+      if (path.indexOf("/api/scroll") >= 0) return staticScroll(body);
+      if (path.indexOf("/api/session") >= 0) return staticSession(body);
+      if (path.indexOf("/api/health") >= 0) return jsonResponse({ status: "ok", service: "mouse-path static demo" });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+  }
+
+  window.fetch = function(url, opts) {
+    var u = typeof url === "string" ? url : (url && url.url) || "";
+    if (STATIC && u.indexOf("/api/") >= 0) return staticApi(u, opts);
+    if (!nativeFetch) return Promise.reject(new Error("fetch unavailable"));
+    return nativeFetch(url, opts);
+  };
+
+  function markStatic() {
+    STATIC = true;
+    $("status").textContent = "static demo";
+    $("status").className = "pill ok";
+    document.querySelectorAll(".tabs .tabTag").forEach(function(el) { el.textContent = "works on GitHub Pages"; });
+  }
+
+  function markLive(ok) {
+    $("status").textContent = ok ? "live" : "offline";
+    $("status").className = ok ? "pill ok" : "pill down";
+  }
+
+  function startPage() {
+    setMode("gen");
+    openFromHash();
+  }
+
+  var hostStatic = knownStaticHost();
+  if (hostStatic === true) {
+    markStatic();
+    loadStaticData().then(startPage, function() { startPage(); });
+  } else if (hostStatic === false) {
+    if (nativeFetch) {
+      nativeFetch("/api/health").then(function(r) { return r.json(); }).then(function(d) {
+        markLive(d && d.status === "ok");
+        startPage();
+      }).catch(function() { markLive(false); startPage(); });
+    } else { markLive(false); startPage(); }
+  } else if (nativeFetch) {
+    nativeFetch("/api/health").then(function(r) {
+      if (!r.ok) throw new Error("no api");
+      return r.json();
+    }).then(function(d) {
+      if (d && d.status === "ok") { markLive(true); startPage(); }
+      else { markStatic(); loadStaticData().then(startPage, startPage); }
+    }).catch(function() {
+      markStatic();
+      loadStaticData().then(startPage, startPage);
+    });
+  } else {
+    markStatic();
+    loadStaticData().then(startPage, startPage);
+  }
+
 
   function openFromHash() {
     var h = (location.hash || "").replace("#", "").toLowerCase();
@@ -2044,7 +2529,6 @@
     var t = document.querySelector(".tabs");
     if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  openFromHash();
 })();
 </script>
 </body>
