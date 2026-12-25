@@ -32,6 +32,20 @@
 
 Every picture on this page is real output from Mouse Path.
 
+
+## How Mouse Path works
+
+```mermaid
+flowchart LR
+    A["Inputs<br/>Start, Target, Persona,<br/>Style, Seed"] --> B["Path Generator<br/>Curved shape<br/>Bell-shaped speed<br/>Small end correction"]
+    B --> C["Actions and Timing<br/>Click, Drag, Hover,<br/>Scroll, Type,<br/>Reading pause"]
+    C --> D["Realism Scorer<br/>0-100% score<br/>+ label"]
+    C --> E["Outputs<br/>Python, JS/TS, Rust, Go,<br/>CLI, HTTP API"]
+```
+
+Read it left to right: you give a start, a target and a few options. Mouse Path builds a curved path with hand-like speed. Then it adds actions and timing. At the end you get a realism score and the path data.
+
+
 ## Why Mouse Path?
 
 Simple synthetic motion is easy to spot: a straight line at one even speed. Real people move differently. Mouse Path is built to follow real recorded human motion instead.
@@ -55,6 +69,11 @@ Simple synthetic motion is easy to spot: a straight line at one even speed. Real
 
 Mouse Path scores almost the same as real human moves, and far above the straight line. A closeness score (ROC-AUC) near 0.50 means two sources can barely be told apart: real human vs Mouse Path is 0.511 (desktop) and 0.508 (web pages), while real human vs straight line is 0.976 (desktop) and 0.997 (web pages).
 
+
+![Benchmark chart: real human vs Mouse Path vs straight line over 3,000 cases](media/graph-benchmark-3000.png)
+
+*Left: mean human-likeness score. Mouse Path is close to real human moves and far above the straight line. Right: closeness score (ROC-AUC). Mouse Path stays near 0.50, so it is hard to tell apart from real human moves.*
+
 ![Real human vs Mouse Path vs straight line](media/19-real-vs-mouse-path.gif)
 
 ## See it in action
@@ -64,6 +83,19 @@ Mouse Path scores almost the same as real human moves, and far above the straigh
 Same start, same end, same time. The straight line keeps one flat speed; Mouse Path curves and changes speed like a hand.
 
 ![Straight line compared with Mouse Path, side by side](media/02-compare.gif)
+
+
+### Speed and score, from real engine data
+
+One real Mouse Path move (seed 37) next to a straight line with the same start, target and time. The path curves, the speed rises and falls like a bell, and the realism score is 100.0% for Mouse Path vs 0.098% for the straight line.
+
+![Speed profile: Mouse Path vs straight line](media/graph-speed-profile.png)
+
+### Raw data vs visual motion
+
+The same real click shown two ways: the raw JSON events on the left, and the drawn path on the right. You can match each row to a place on the path: start, fastest part, going past the small target, landing correction, and the click hold.
+
+![Raw JSON events next to the visual path](media/graph-raw-vs-visual.png)
 
 ### Pointer actions
 
@@ -109,6 +141,13 @@ The same seed always gives the exact same path; different seeds give different, 
 
 ![Same seed vs different seeds](media/12-seeds.gif)
 
+
+### Live re-aim when the target moves
+
+The pointer starts toward the first target. Mid-move the target slides away. The pointer turns and follows a new real Mouse Path move, then lands and clicks on the new spot.
+
+![Live re-aim to a moving target](media/24-live-reaim.gif)
+
 ### Typing, scrolling and full sessions
 
 | Typing rhythm | Scrolling with reading pauses |
@@ -118,6 +157,13 @@ The same seed always gives the exact same path; different seeds give different, 
 A full session joins move, click, type, scroll and click Submit into one flow by one steady person.
 
 ![Full session: move, click, type, scroll, click Submit](media/10-session.gif)
+
+
+### 60 Hz Journey stream
+
+One continuous journey on a mini page: move, hover, click, scroll, reading pause, move, then type. The strip at the bottom is the live timeline with pointer speed, sampled at 60 Hz.
+
+![60 Hz Journey stream on a mini web page](media/25-journey-stream.gif)
 
 ### More input devices in the full Mouse Path
 
@@ -134,6 +180,11 @@ These pictures are real output of the full private Mouse Path, with fixed seeds.
 **Phone touch and tablet pen.** Phone touch makes `swipe`, `tap` and `flick_scroll` gestures with timing from real phone recordings. The tablet pen adds real pen pressure (shown by the stroke width) and tilt (shown by the dial).
 
 ![Phone touch and tablet pen](media/22-touch-pen.gif)
+
+
+**Display pixel ratio (DPR).** DPR keeps smaller parts of a pixel on high-DPI screens: whole pixels at DPR 1, half pixels at DPR 2, and third pixels at DPR 3. The zoom shows the same early part of one move (seed 37) on each grid.
+
+![Same move at DPR 1, 1.5, 2 and 3](media/26-dpr-scaling.gif)
 
 **Accessibility and tremor profiles.** `accessibility` shows how a motor impairment can change pointing, for accessibility testing: mild tremor, strong tremor, slow pointer, and many corrections near the target.
 
@@ -159,6 +210,21 @@ The full multi-language engine is in the **private** Mouse Path repository. This
 - **What works on GitHub Pages (static):** **all 6 interactive tabs** work live on GitHub Pages: Generate Path, Draw & Score, Typing, Scrolling, Full Session, and Journey / 60 Hz Stream. They play real precomputed Mouse Path engine runs saved in `static-demo-data.js` and `journey-data.js`, so every tab works without any server. You can press Generate, Replay, Score, Run Typing, Run Scroll and Run Session, and switch styles, personas, presets and seeds. Open it directly: [Mouse Path Live Demo](https://desibavo.github.io/mouse-path-demo/).
 - **What the live demo server adds:** when the page is served by the live demo server, the tabs call the demo API (`/api/...`) and the live API unlocks custom arbitrary parameters, such as any start and target point, any seed, and any text.
 - The demo API is for testing by a few people and may be restarted from time to time.
+
+
+### Static demo vs Live server
+
+| | Static demo on GitHub Pages | Live API server |
+|---|---|---|
+| Needs a server? | No. Works right away in your browser. | Yes. The page must be served by the Mouse Path demo server. |
+| What works | All 6 interactive tabs: Generate Path, Draw & Score, Typing, Scrolling, Full Session, and Journey / 60 Hz Stream. | The same 6 tabs, but each run is made live by the API. |
+| Where results come from | Saved real Mouse Path runs. | Fresh engine calls for the values you choose. |
+| Seeds | Only the saved seeds. **New Seed** moves to the next saved run. | Any seed you type. |
+| Start and target points | The saved runs for each tab. | Any start and target point. |
+| Custom text and timing | Saved typing and session runs. | Any text, with its own live timing. |
+| Draw & Score | Scores your drawing by matching it to saved real scored runs. | Scores your brand-new drawing live. |
+
+In short: on GitHub Pages you can try every tab and see real Mouse Path output. A live server is only needed when you want any seed, any text, or live scoring of a new drawing.
 
 ## All features
 
