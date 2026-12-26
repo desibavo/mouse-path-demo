@@ -1006,6 +1006,9 @@
 <footer>Mouse Path live demo</footer>
 
 <script>
+  function isSingleChar(k) { return typeof k === "string" && Array.from(k).length === 1; }
+  function popChar(s) { var a = Array.from(String(s || "")); a.pop(); return a.join(""); }
+
 (function() {
   var $ = function(id) { return document.getElementById(id); };
   var cv = $("cv");
@@ -1349,12 +1352,12 @@
         var k = ev.key || "";
         var isBack = k === "Backspace";
         if (isBack) {
-          outText = outText.slice(0, -1);
+          outText = popChar(outText);
           $("typeScreen").classList.add("flashBad");
           setTimeout(function() { $("typeScreen").classList.remove("flashBad"); }, 180);
           $("typeKeyBadge").textContent = "typo fix";
           $("typeKeyBadge").className = "badge amber";
-        } else if (k.length === 1) {
+        } else if (isSingleChar(k)) {
           outText += k;
           $("typeKeyBadge").textContent = "key: " + (k === " " ? "Space" : k);
           $("typeKeyBadge").className = "badge cyan";
@@ -1637,8 +1640,8 @@
           focused = true;
           ripples.push({ x: ev.x != null ? ev.x : ptrX, y: ev.y != null ? ev.y : ptrY, age: elapsed - ev.t, col: "#22d3ee" });
         } else if (ev.type === "down" && ev.step === "type_text" && !ev.repeat) {
-          if (ev.key === "Backspace") typed = typed.slice(0, -1);
-          else if ((ev.key || "").length === 1) typed += ev.key;
+          if (ev.key === "Backspace") typed = popChar(typed);
+          else if (isSingleChar(ev.key)) typed += ev.key;
         } else if ((ev.type === "scroll" || ev.type === "wheel") && ev.step === "scroll_read") {
           scrollPx = Math.min(95, scrollPx + 14);
         } else if (ev.type === "down" && ev.step === "submit") {
@@ -2417,7 +2420,7 @@
         out.push(e);
         continue;
       }
-      if (k.length === 1) {
+      if (isSingleChar(k)) {
         if (ci < chars.length) {
           var ne = { t: e.t, type: e.type, key: chars[ci] };
           out.push(ne);
@@ -2429,7 +2432,7 @@
     }
     // if requested text is longer, append remaining characters using the median down gap
     if (ci < chars.length) {
-      var downs = events.filter(function(e) { return e.type === "down" && (e.key || "").length === 1; });
+      var downs = events.filter(function(e) { return e.type === "down" && isSingleChar(e.key); });
       var gaps = [];
       for (var g = 1; g < downs.length; g++) gaps.push(Math.max(20, downs[g].t - downs[g-1].t));
       gaps.sort(function(a, b) { return a - b; });
@@ -2558,7 +2561,7 @@
     var out = [];
     for (var i = 0; i < events.length; i++) {
       var e = events[i];
-      if (e.step === "type_text" && e.key && e.key !== "Shift" && e.key !== "Backspace" && e.key.length === 1) {
+      if (e.step === "type_text" && e.key && e.key !== "Shift" && e.key !== "Backspace" && isSingleChar(e.key)) {
         if (ci < chars.length) {
           var ne = {};
           for (var k in e) ne[k] = e[k];
@@ -2696,7 +2699,14 @@
     return fetchWithTimeout(LIVE_BASE + path, opts, ms).then(function(r) {
       if (wakeTimer) clearTimeout(wakeTimer);
       liveFirstDone = true;
-      if (r.status === 429 || r.status >= 500 || r.status === 404) throw new Error("live server answered " + r.status);
+      if (r.status === 429) {
+        var ra = r.headers && r.headers.get("Retry-After");
+        var secs = ra ? Math.max(1, parseInt(ra, 10) || 10) : 10;
+        setBadge("Rate limited (" + secs + "s)", "warn");
+        $("status").title = "Too many requests. Please wait " + secs + "s and try again.";
+        return jsonResponse({ error: "Rate limit reached. Please wait " + secs + "s and try again.", retry_after: secs }, 429);
+      }
+      if (r.status >= 500 || r.status === 404) throw new Error("live server answered " + r.status);
       if (!LIVE_OK) markLiveServer();
       return r;
     }).catch(function() {
