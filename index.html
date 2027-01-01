@@ -4,713 +4,612 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Mouse Path — Live Demo &amp; Public Showcase</title>
+<meta name="description" content="Mouse moves, clicks, typing and touch made from real recordings. Press a button and watch a new path every time.">
+<title>Mouse Path: live demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23141920'/%3E%3Cpath d='M7 5v13l3.4-3.1 2.2 4.6 2.2-1-2.2-4.6H17z' fill='%2358a6ff'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #090e1a;
-    --panel: #111827;
-    --panel2: #182235;
-    --line: #293855;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --cyan: #22d3ee;
-    --emerald: #34d399;
-    --amber: #fbbf24;
-    --rose: #fb7185;
-    --violet: #a78bfa;
+    color-scheme: dark;
+    --bg: #0b0f14; --card: #141920; --field: #1b222b; --line: #2a323d; --text: #e6edf3; --muted: #9aa7b4;
+    --blue: #58a6ff; --person: #26b596; --formula: #f0773a;
+    --good: #26b596; --mid: #e3b341; --bad: #ff7b72;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  body { padding: 14px; max-width: 1120px; margin: 0 auto; }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-  h1 { font-size: 25px; margin: 0; letter-spacing: .3px; color: var(--text); }
-  h1 span { color: var(--cyan); }
-  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
-  .pill {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    color: var(--muted);
-    background: var(--panel);
-  }
-  .pill.ok { color: var(--emerald); border-color: #166534; background: #0b241d; }
-  .pill.down { color: var(--rose); border-color: #881337; background: #2a0f19; }
-
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  @media (max-width: 700px) {
-    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  button {
-    background: var(--panel2);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 14px;
-    font-weight: 600;
-    touch-action: manipulation;
-    transition: border-color .15s, background .15s, transform .08s;
-  }
-  button:hover { border-color: var(--cyan); }
-  button:active { transform: scale(.98); }
-  button.primary {
-    background: var(--cyan);
-    color: #061822;
-    border-color: var(--cyan);
-    font-weight: 700;
-  }
-  button.on {
-    border-color: var(--cyan);
-    background: #102a43;
-    color: var(--cyan);
-    box-shadow: 0 0 0 1px rgba(34, 211, 238, .25) inset;
-  }
-
-  .stage {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 10px;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 10px;
-    background: #090e1a;
-    touch-action: none;
-  }
-  .hint { color: var(--muted); font-size: 13px; margin: 9px 2px 0; min-height: 18px; }
-  .savedNote { margin: 0 0 12px; padding: 9px 13px; border: 1px solid #5b4a1a; border-left: 3px solid var(--amber);
-    border-radius: 10px; background: #1d1a10; color: #f3e3b3; font-size: 13px; line-height: 1.45; }
-  .legend {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 8px;
-  }
-  .bar {
-    height: 8px;
-    flex: 1;
-    max-width: 240px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #3b82f6, #22d3ee, #34d399, #fbbf24, #fb7185);
-  }
-
-  .typeStage {
-    background: #090e1a;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 16px;
-  }
-  .typeScreen {
-    background: #111827;
-    border: 2px solid #293855;
-    border-radius: 10px;
-    padding: 16px;
-    min-height: 108px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 20px;
-    line-height: 1.5;
-    color: var(--text);
-    word-break: break-word;
-    transition: border-color .15s;
-  }
-  .typeScreen.flashBad { border-color: var(--rose); background: #22101a; }
-  .typeScreen.done { border-color: var(--emerald); }
-  .caret {
-    display: inline-block;
-    width: 10px;
-    height: 1.15em;
-    background: var(--cyan);
-    vertical-align: -2px;
-    margin-left: 2px;
-    animation: blink .9s steps(1) infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-  .typeMeta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .rhythmWrap {
-    margin-top: 12px;
-    background: #0d1424;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px;
-  }
-  .rhythmTitle { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-  .rhythmBars {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 76px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-  .rBar {
-    min-width: 8px;
-    flex: 1 0 8px;
-    max-width: 18px;
-    border-radius: 3px 3px 0 0;
-    background: var(--cyan);
-  }
-  .rBar.slow { background: var(--amber); }
-  .rBar.back { background: var(--rose); }
-
-  .scrollStage {
-    background: #090e1a;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 14px;
-  }
-  .scrollTopBar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-  .badge {
-    font-size: 12px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--panel2);
-    color: var(--text);
-  }
-  .badge.cyan { color: var(--cyan); border-color: #155e75; background: #0c2633; }
-  .badge.amber { color: var(--amber); border-color: #78350f; background: #2b1c0a; }
-  .badge.emerald { color: var(--emerald); border-color: #14532d; background: #0b241d; }
-  .articleBox {
-    height: 270px;
-    overflow: hidden;
-    position: relative;
-    background: #111827;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 16px 18px;
-  }
-  .articleInner { will-change: transform; }
-  .articleInner h3 { margin: 0 0 8px; color: var(--cyan); font-size: 18px; }
-  .articleInner p { margin: 0 0 12px; color: #dbe5f3; font-size: 14px; line-height: 1.55; }
-  .articleCard {
-    background: #182235;
-    border-left: 3px solid var(--emerald);
-    border-radius: 6px;
-    padding: 10px 12px;
-    margin: 0 0 12px;
-    font-size: 13px;
-    color: #e2e8f0;
-  }
-  .scrollTrack {
-    position: absolute;
-    right: 6px;
-    top: 10px;
-    bottom: 10px;
-    width: 6px;
-    border-radius: 3px;
-    background: #1e293b;
-  }
-  .scrollThumb {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 52px;
-    border-radius: 3px;
-    background: var(--cyan);
-  }
-  .burstStrip {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-  }
-  .bChip {
-    font-size: 12px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    background: #111827;
-    color: var(--muted);
-  }
-  .bChip.active { border-color: var(--cyan); color: var(--cyan); background: #0c2633; }
-  .bChip.reading { border-color: var(--amber); color: var(--amber); background: #2b1c0a; }
-  .bChip.done { border-color: #166534; color: var(--emerald); }
-
-  .stepList {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .stepItem {
-    background: #0d1424;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 8px 10px;
-    font-size: 12px;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .stepDot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #334155;
-    flex: 0 0 9px;
-  }
-  .stepItem.active { border-color: var(--cyan); color: var(--text); background: #0e2438; }
-  .stepItem.active .stepDot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
-  .stepItem.done { border-color: #166534; color: var(--emerald); }
-  .stepItem.done .stepDot { background: var(--emerald); }
-
-  .controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-  }
-  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); font-weight: 500; }
-  select, input[type=number], input[type=text] {
-    background: var(--panel2);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px;
-    font-size: 14px;
-    width: 100%;
-  }
-  .seedGroup {
-    display: grid;
-    grid-template-columns: minmax(70px, 1fr) auto;
-    gap: 8px;
-    align-items: end;
-    grid-column: span 2;
-  }
-  .lockSeed {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    background: var(--panel2);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    min-height: 41px;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
-    transition: border-color .15s, color .15s;
-  }
-  .lockSeed input[type=checkbox] {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--cyan);
-    flex: none;
-  }
-  .lockSeed:has(input:checked) {
-    border-color: var(--cyan);
-    color: var(--cyan);
-    background: #102a43;
-    box-shadow: 0 0 0 1px rgba(34, 211, 238, .25) inset;
-  }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .actions button { flex: 1 1 130px; }
-
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .stat {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-  .stat .k { font-size: 12px; color: var(--muted); }
-  .stat .v { font-size: 20px; font-weight: 700; margin-top: 3px; color: var(--text); }
-
-  .json {
-    display: none;
-    margin-top: 12px;
-    background: #060a14;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-  }
-  .json.show { display: block; }
-  .json .top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-    color: var(--muted);
-  }
-  pre {
-    margin: 0;
-    padding: 12px;
-    overflow: auto;
-    max-height: 380px;
-    font-size: 12px;
-    line-height: 1.45;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    color: #dbeafe;
-    white-space: pre;
-  }
-  .err { color: var(--rose); font-weight: 600; }
-
-  .gallery { margin-top: 24px; }
-  .gallery h2 { font-size: 18px; margin: 0 0 12px; color: var(--text); }
-  .galleryGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 12px;
-  }
-  .gallery img {
-    width: 100%;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    display: block;
-    background: var(--panel);
-  }
-  footer { color: var(--muted); font-size: 12px; text-align: center; margin: 20px 0 8px; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0 auto; max-width: 1180px; padding: 0 20px 40px; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); }
+  h1, h2, h3, p { margin: 0; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .hidden { display: none !important; }
-  .mcpStage { padding: 14px; }
-  .mcpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .mcpBox { background: var(--panel2); border: 1px solid var(--line, #1f2937); border-radius: 12px; padding: 10px; min-width: 0; }
-  .mcpBox h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
-  .mcpBox pre { margin: 0; max-height: 420px; overflow: auto; font-size: 12px; }
-  .mcpBox textarea { width: 100%; min-height: 230px; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #0b1220; color: var(--text); border: 1px solid #1f2937; border-radius: 8px; padding: 8px; resize: vertical; }
-  .mcpSnip { margin-top: 12px; }
+
+  /* top */
+  .top { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding: 16px 0; }
+  .logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; }
+  .logo svg { width: 24px; height: 24px; }
+  .top nav { display: flex; gap: 20px; flex-wrap: wrap; margin-left: auto; }
+  .top nav a { color: var(--muted); text-decoration: none; font-size: 15px; padding: 4px 0; }
+  .top nav a:hover { color: var(--text); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--mid); }
+  .pill.ok::before { background: var(--good); }
+  .pill.down::before { background: var(--bad); }
+  .intro { padding: 18px 0 22px; }
+  .intro h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+  .intro p { margin-top: 10px; max-width: 92ch; font-size: 18px; color: var(--muted); }
+
+  /* the tool */
+  .tool { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; scroll-margin-top: 10px; }
+  .tabs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .tabs button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 4px 8px; background: none; border: 1px solid transparent; color: var(--muted); font-size: 14px; line-height: 1.2; }
+  .tabs button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button:hover { color: var(--text); background: var(--field); }
+  .tabs button.on { color: var(--text); background: var(--field); border-color: var(--line); }
+  .tabs button.on svg { color: var(--blue); }
+  button { font: inherit; font-weight: 600; font-size: 15px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; touch-action: manipulation; }
+  button:hover { border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button.primary { width: 100%; padding: 14px; font-size: 17px; font-weight: 700; background: var(--blue); border-color: var(--blue); color: #0b0f14; }
+  button.primary:hover { background: #79b8ff; border-color: #79b8ff; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  .stage { position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #0c1015; touch-action: manipulation; }
+  .stage.draw canvas { touch-action: none; }
+  .stage.gen canvas, .stage.draw canvas { cursor: crosshair; }
+  .hint { margin-top: 10px; min-height: 22px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .err { color: var(--bad); font-weight: 600; }
+  .legend { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .bar { width: 130px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #2f6fc9, #58a6ff, #d6eaff); }
+  .savedNote { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: #2a2413; color: #f0dca5; font-size: 14px; line-height: 1.5; }
+
+  .side { display: flex; flex-direction: column; min-width: 0; }
+  .panel { display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { font-size: 21px; line-height: 1.25; }
+  .say { font-size: 15px; line-height: 1.5; color: var(--muted); margin-top: -6px; }
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .full { grid-column: 1 / -1; }
+  select, input[type=number], input[type=text], textarea { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .keep { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--text); cursor: pointer; padding: 2px 0; }
+  .keep input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); flex: none; }
+  .more { border-top: 1px solid var(--line); padding-top: 10px; }
+  .more summary, .events summary, .all summary { cursor: pointer; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .more summary:hover, .events summary:hover, .all summary:hover { color: var(--text); }
+  .more[open] summary { margin-bottom: 10px; }
+  .more .controls { margin-bottom: 10px; }
+  .tip { font-size: 13px; line-height: 1.45; color: var(--muted); margin-bottom: 10px; }
+
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 18px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .stat .k { font-size: 13px; color: var(--muted); }
+  .stat .v { font-size: 20px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .json { display: none; margin-top: 14px; }
+  .json.show { display: block; }
+  .bar2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .mini { padding: 4px 11px; font-size: 13px; border-radius: 8px; }
+  pre { margin: 0; padding: 12px; max-height: 360px; overflow: auto; border-radius: 10px; background: #0c1015; color: #c9d6e2; font: 12.5px/1.5 var(--mono); }
+
+  /* typing and scrolling */
+  .screenBox { background: #0c1015; border-radius: 12px; padding: 18px; min-height: 446px; display: flex; flex-direction: column; gap: 14px; }
+  .typeScreen { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 18px; font: 22px/1.5 var(--mono); word-break: break-word; }
+  .typeScreen.flashBad { border-color: var(--bad); }
+  .typeScreen.done { border-color: var(--good); }
+  .caret { display: inline-block; width: 2px; height: 1.15em; background: var(--blue); vertical-align: -3px; margin-left: 2px; animation: blink .9s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .lineRow { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); }
+  .badge { font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 999px; background: var(--field); color: var(--text); }
+  .badge.amber { color: var(--mid); } .badge.emerald { color: var(--good); }
+  .rhythmBars { display: flex; align-items: flex-end; gap: 3px; height: 80px; overflow-x: auto; }
+  .rBar { flex: 1 0 7px; max-width: 18px; border-radius: 3px 3px 0 0; background: var(--blue); }
+  .rBar.slow { background: #2f6fc9; } .rBar.back { background: var(--formula); }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 10px; }
+  .articleBox { position: relative; height: 350px; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 30px 18px 20px; }
+  .articleInner { will-change: transform; }
+  .articleInner h3 { font-size: 19px; margin-bottom: 8px; }
+  .articleInner p { margin-bottom: 16px; font-size: 17px; color: #c3ced9; }
+  .scrollTrack { position: absolute; right: 8px; top: 10px; bottom: 10px; width: 7px; border-radius: 4px; background: var(--line); }
+  .scrollThumb { position: absolute; left: 0; right: 0; top: 0; height: 52px; border-radius: 4px; background: var(--blue); }
+  .burstStrip, .stepList, .jLegend { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .bChip, .stepItem { padding: 4px 11px; border-radius: 999px; background: var(--field); color: var(--muted); }
+  .bChip.active, .stepItem.active { color: #0b0f14; background: var(--blue); }
+  .bChip.reading { color: #0b0f14; background: var(--mid); }
+  .bChip.done, .stepItem.done { color: var(--good); }
+  .stepList { margin-top: 10px; }
+
+  /* many stops */
+  .jHud { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: none; }
+  .jHud span { font: 600 12.5px/1.5 var(--mono); padding: 2px 9px; border-radius: 7px; background: rgba(27,34,43,.9); }
+  .jLegend { gap: 16px; margin-top: 8px; }
+  .jLegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .events { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .events .bar2 { margin-top: 10px; flex-wrap: wrap; }
+  #streamText { max-height: 260px; white-space: normal; word-break: break-all; line-height: 1.7; }
+  #streamText .cur { background: rgba(88,166,255,.35); border-radius: 3px; }
+  .sDown { color: var(--mid); } .sUp { color: var(--formula); } .sCarry { outline: 1px solid var(--muted); border-radius: 3px; }
+  .streamNote { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+  /* developers */
+  .mcpGrid { display: grid; gap: 14px; }
+  .mcpBox { min-width: 0; }
+  .mcpBox textarea { min-height: 170px; font: 13px/1.5 var(--mono); background: #0c1015; resize: vertical; }
+  .mcpSnip pre, .mcpGrid pre { max-height: 260px; }
   .mcpSnip pre { white-space: pre-wrap; word-break: break-all; }
-  .mcpMini { font-size: 12px; padding: 3px 9px; }
 
-  .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  @media (max-width: 700px) {
-    .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .tabs button:last-child { grid-column: auto; }
-  }
-  @media (max-width: 420px) {
-    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .jHud {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    pointer-events: none;
-    max-width: 70%;
-  }
-  .jHud span {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 4px 9px;
-    border-radius: 8px;
-    background: rgba(9,14,26,0.82);
-    border: 1px solid var(--line);
-    color: var(--text);
-  }
-  .jHud span.clock { color: var(--cyan); border-color: #155e75; }
-  .jHud span.state { color: var(--amber); border-color: #78350f; }
-  .stage { position: relative; }
-  .jLegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .jLegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-  .stream { margin-top: 12px; background: #060a14; border: 1px solid var(--line); border-radius: 12px; }
-  .stream .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-  .stream .top b { color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .streamKeys { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px 0; font-size: 12px; }
-  .streamKeys span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .sMove { color: #7dd3fc; }
-  .sDown { color: #fbbf24; }
-  .sUp { color: #fb7185; }
-  .sCarry { background: rgba(167,139,250,0.18); border-radius: 4px; box-shadow: 0 0 0 1px rgba(167,139,250,0.55); }
-  .streamKeys .carryKey { color: var(--violet); border-color: #5b4b8a; font-family: inherit; }
-  #streamText { max-height: 300px; word-break: break-all; white-space: normal; line-height: 1.7; }
-  #streamText .cur { background: rgba(34,211,238,0.28); border-radius: 3px; }
-  .streamNote { padding: 8px 12px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 8px; line-height: 1.5; }
-  .streamNote b { color: var(--violet); }
+  /* the rest of the page */
+  section.part { margin-top: 76px; scroll-margin-top: 16px; }
+  .part > h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+  .lead { margin-top: 8px; font-size: 17px; color: var(--muted); max-width: 66ch; }
+  .part h3 { font-size: 20px; margin: 42px 0 14px; }
+  .pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; margin-top: 22px; }
+  h3 + .pics, h3 + figure { margin-top: 0; }
+  figure { margin: 0; min-width: 0; }
+  figure a { display: block; cursor: zoom-in; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0c1015; }
+  figure a:hover { border-color: var(--muted); }
+  figure img { display: block; width: 100%; height: auto; }
+  figure.wide { margin-top: 22px; }
+  .pics + figure.wide { margin-top: 26px; }
+  figcaption { margin-top: 9px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+  figcaption b { color: var(--text); }
+  .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 30px; align-items: center; }
+  .split p { color: var(--muted); font-size: 17px; }
+  .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 18px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 2px 12px; }
+  .steps li::before { content: counter(s); grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; background: var(--field); color: var(--blue); font-weight: 700; display: grid; place-items: center; }
+  .steps b { font-size: 17px; } .steps span { color: var(--muted); font-size: 15px; }
+  .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 26px; }
+  .nums b { display: block; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .nums span { display: block; margin-top: 5px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+  .tableBox { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 14px; font-weight: 600; color: var(--muted); }
+  td.n, th.n { text-align: right; padding-right: 26px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.r { white-space: nowrap; color: var(--good); font-weight: 600; }
+  td.r::before { content: "\2713"; margin-right: 7px; }
+  td.r.near { color: var(--mid); } td.r.near::before { content: "\2248"; }
+  .dotP, .dotM, .dotF { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--blue); }
+  .dotP { background: var(--person); } .dotF { background: var(--formula); }
+  .note { margin-top: 14px; font-size: 14px; color: var(--muted); max-width: 80ch; }
+  footer { margin-top: 70px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; }
+  dialog { border: 0; padding: 0; background: none; color: var(--text); width: min(96vw, 1600px); max-width: none; max-height: 96vh; }
+  dialog::backdrop { background: rgba(5,8,11,.88); }
+  dialog img { display: block; margin: 0 auto; max-width: 100%; max-height: 82vh; border-radius: 12px; }
+  dialog .bar2 { margin: 12px 4px 0; font-size: 16px; color: var(--text); }
 
-
-  /* Marketing hero */
-  .hero {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 22px 22px 18px;
-    margin-bottom: 14px;
-    background: radial-gradient(900px 260px at 0% 0%, rgba(34,211,238,0.16), transparent 60%),
-                radial-gradient(700px 240px at 100% 100%, rgba(167,139,250,0.16), transparent 60%),
-                var(--panel);
+  @media (max-width: 980px) { .work { grid-template-columns: minmax(0, 1fr); } .screenBox { min-height: 320px; } }
+  @media (max-width: 760px) {
+    body { padding: 0 12px 30px; }
+    .top { padding: 12px 2px; } .top nav { order: 3; width: 100%; margin: 0; gap: 18px; } .top .pill { margin-left: auto; }
+    .intro { padding: 8px 2px 16px; } .intro p { font-size: 16px; }
+    .tool { padding: 10px; border-radius: 14px; }
+    .panel > * { order: 2; } .panel > .primary { order: 1; } .panel > h2, .panel > .say { order: 0; }
+    td.r span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } td.r, .res { text-align: center; } td.r::before { margin: 0; }
+    .articleInner p { font-size: 16px; }
+    .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .tabs button { font-size: 12.5px; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stat .v { font-size: 17px; }
+    .pics, .split { grid-template-columns: minmax(0, 1fr); } .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nums b { font-size: 23px; }
+    section.part { margin-top: 54px; } table { font-size: 15px; } td.n, th.n { padding-right: 14px; } .wideOnly { display: none; }
+    select, input[type=number], input[type=text], textarea { font-size: 16px; }
   }
-  .heroTop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-  .eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
-  .hero h1 { font-size: 30px; }
-  .heroLead { margin: 10px 0 6px; font-size: 17px; line-height: 1.45; color: var(--text); max-width: 820px; }
-  .heroLead strong { color: var(--emerald); }
-  .heroText { margin: 0 0 12px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 860px; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 0; list-style: none; }
-  .chips li { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(9,14,26,0.6); color: #dbe5f3; }
-  .heroCta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .ctaBtn {
-    display: inline-block; text-decoration: none; cursor: pointer;
-    background: var(--violet); color: #120b26; border: 1px solid var(--violet);
-    border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700;
-  }
-  .ctaBtn:hover { filter: brightness(1.08); }
-  .ctaGhost { display: inline-block; text-decoration: none; color: var(--cyan); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: var(--panel2); }
-  .heroNote { margin-top: 12px; font-size: 12.5px; line-height: 1.55; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
-  .heroNote b { color: var(--text); }
-  .heroNote a { color: var(--cyan); }
-  #tabJourney { position: relative; border-color: #5b4b8a; }
-  #tabJourney .tabTag { display: block; font-size: 10.5px; font-weight: 700; color: var(--violet); margin-top: 2px; letter-spacing: .2px; }
-  #tabJourney.on .tabTag { color: #c4b5fd; }
-  .gallery figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .gallery figure img { border: 0; border-radius: 0; }
-  .gallery figure.wide { margin: 0 0 14px; }
-  .gallery figure.wide img { display: block; width: 100%; height: auto; }
-  .gallery figure.last { margin: 14px 0 26px; }
-  .gallery figcaption a { color: var(--cyan); }
-  .gallery figcaption { padding: 8px 12px 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .gallery figcaption b { color: var(--text); }
-  .galleryLead { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
-  @media (max-width: 700px) {
-    .hero { padding: 16px 14px 14px; }
-    .hero h1 { font-size: 24px; }
-    .heroLead { font-size: 15px; }
-    .heroCta a { flex: 1 1 100%; text-align: center; }
-  }
-
-  /* the test board */
-  .tests { margin-top: 28px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; scroll-margin-top: 12px; }
-  .tests h2 { font-size: 22px; margin: 6px 0 8px; color: var(--text); letter-spacing: -.2px; }
-  .testsLead { margin: 0 0 14px; max-width: 780px; font-size: 14px; line-height: 1.55; color: var(--muted); }
-  .testsLegend { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 16px; }
-  .lg { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); font-size: 12.5px; color: var(--muted); }
-  .lg b { color: var(--text); font-weight: 700; }
-  .lg i, .tRow .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .good i, .good .dot { background: var(--emerald); box-shadow: 0 0 0 4px rgba(52, 211, 153, .16); }
-  .mid i, .mid .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, .16); }
-  .weak i, .weak .dot { background: var(--rose); box-shadow: 0 0 0 4px rgba(251, 113, 133, .16); }
-  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .kpi { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-  .kpi b { display: block; font-size: 24px; line-height: 1.15; letter-spacing: -.4px; color: var(--text); font-variant-numeric: tabular-nums; }
-  .kpi b small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
-  .kpi span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-  .kpi span em { font-style: normal; font-weight: 700; color: var(--text); }
-  .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .boardCol { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px 8px; }
-  .boardCol h3 { margin: 10px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--cyan); }
-  .tRow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--line); }
-  .boardCol h3 + .tRow { border-top: 0; }
-  .tRow .dot { margin-top: 5px; }
-  .tRow b { display: block; font-size: 14px; color: var(--text); }
-  .tRow p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .tRow .tag { margin-top: 1px; padding: 3px 9px; border-radius: 999px; border: 1px solid; font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; }
-  .tRow.good .tag { color: var(--emerald); border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .08); }
-  .tRow.mid .tag { color: var(--amber); border-color: rgba(251, 191, 36, .4); background: rgba(251, 191, 36, .08); }
-  .tRow.weak .tag { color: var(--rose); border-color: rgba(251, 113, 133, .4); background: rgba(251, 113, 133, .08); }
-  .testsNote { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-  .testsPics { margin-top: 16px; }
-  .testsPics figure { margin: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .testsPics img { display: block; width: 100%; height: auto; }
-  .testsPics figcaption { padding: 8px 12px 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .testsPics figcaption b { color: var(--text); }
-  .newHead { margin: 22px 0 10px; font-size: 16px; color: var(--text); }
-  .newGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .newCard { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--cyan); border-radius: 10px; padding: 12px 14px; }
-  .newCard b { display: block; font-size: 14px; color: var(--text); }
-  .newCard p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  @media (max-width: 860px) {
-    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .board, .newGrid { grid-template-columns: minmax(0, 1fr); }
-    .tests { padding: 16px; }
-  }
-  /* tabs: every small tag on its own line, eight tabs in two even rows */
-  .tabs .tabTag { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .2px; color: var(--violet); }
-  .tabs button.on .tabTag { color: #c4b5fd; }
-  @media (min-width: 861px) { .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .testsPics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 640px) { .testsPics { grid-template-columns: 1fr; } }
-  figure a { display: block; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret { animation: none; } }
 </style>
 </head>
 <body>
-<header class="hero">
-  <div style="flex:1 1 520px">
-    <div class="heroTop">
-      <div>
-        <span class="eyebrow">Public showcase &amp; live demo</span>
-        <h1>Mouse <span>Path</span></h1>
-      </div>
-      <div id="status" class="pill">checking...</div>
-    </div>
-    <p class="heroLead"><strong>Pointer, touch, pen, typing and scroll motion</strong>, calibrated on real recorded human movement.</p>
-    <p class="heroText">Curved paths, natural speed changes, small end corrections, real click timing, typing rhythm and reading pauses. Pick a tab below and watch it play.</p>
-    <ul class="chips">
-      <li>Curved paths</li>
-      <li>Natural speed</li>
-      <li>Clicks &amp; drags</li>
-      <li>Typing rhythm</li>
-      <li>Scrolling pauses</li>
-      <li>Realism score</li>
-      <li>Journeys &amp; 60 Hz stream</li>
-    </ul>
-    <div class="heroCta">
-      <a class="ctaBtn" id="ctaJourney" href="#journey">&#9654; Watch Journey / 60 Hz Stream</a>
-      <a class="ctaGhost" href="#mouse">See the mouse move</a>
-      <a class="ctaGhost" href="#tests">See the test results</a>
-      <a class="ctaGhost" href="https://github.com/desibavo/mouse-path-demo">About this demo on GitHub</a>
-    </div>
-    <div class="heroNote">
-      <b>Every click asks the live server for a new path.</b> The free server sleeps when nobody uses it: the first answer can take a minute, and until then saved real runs are shown.
-      <br>The full Mouse Path (Python, JavaScript, Rust and Go, command line, server and Docker) is in a private repository.
-    </div>
-  </div>
+
+<header class="top">
+  <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v16l4.2-3.9 2.7 5.7 2.7-1.3-2.7-5.6H18z" fill="#58a6ff"/></svg>Mouse Path</span>
+  <nav>
+    <a href="#try">Try it</a>
+    <a href="#mouse">See it move</a>
+    <a href="#how">How it works</a>
+    <a href="#tests">Tests</a>
+    <a href="https://github.com/desibavo/mouse-path-demo">GitHub</a>
+  </nav>
+  <div id="status" class="pill">Checking the server</div>
 </header>
 
-<div class="tabs">
-  <button id="tabGen" class="on">Generate Path</button>
-  <button id="tabDraw">Draw &amp; Score</button>
-  <button id="tabType">Typing</button>
-  <button id="tabScroll">Scrolling</button>
-  <button id="tabSession">Full Session</button>
-  <button id="tabJourney">Journey / 60 Hz Stream<span class="tabTag">saved real runs</span></button>
-  <button id="tabTouch">Touch &amp; Pen<span class="tabTag">saved real runs</span></button>
-  <button id="tabMcp">MCP Server<span class="tabTag">live server</span></button>
-
+<div class="intro">
+  <h1>Mouse moves that look like a real hand</h1>
+  <p>Every move comes from a real recording. Press the button: you get a new path each time.</p>
 </div>
 
-<div id="savedNote" class="savedNote hidden" role="status"></div>
-
-<div class="stage" id="canvasStage">
-  <canvas id="cv" width="900" height="520"></canvas>
-  <div id="hint" class="hint"></div>
-  <div id="jHud" class="jHud hidden"><span class="clock" id="jClock">clock 0 ms</span><span id="jEvents">event 0 / 0</span><span id="jHz">60 Hz</span><span class="state" id="jState">moving</span></div>
-  <div id="jLegend" class="jLegend hidden"><span><i style="background:#34d399"></i>start</span><span><i style="background:#a78bfa"></i>waypoint</span><span><i style="background:#fbbf24"></i>end</span><span><i style="background:#f59e0b;border-radius:2px"></i>pause / idle drift</span><span><i style="background:#22d3ee"></i>click pulse</span></div>
-
-  <div class="legend" id="speedLegend"><span>slow</span><div class="bar"></div><span>fast</span><span>&nbsp;· the line is drawn softly through the real points</span></div>
-  <div class="stepList hidden" id="stepList">
-    <div class="stepItem" data-step="move_input"><span class="stepDot"></span>1. Move to input</div>
-    <div class="stepItem" data-step="click_input"><span class="stepDot"></span>2. Click input</div>
-    <div class="stepItem" data-step="type_text"><span class="stepDot"></span>3. Type text</div>
-    <div class="stepItem" data-step="move_card"><span class="stepDot"></span>4. Move to preview</div>
-    <div class="stepItem" data-step="scroll_read"><span class="stepDot"></span>5. Scroll &amp; read</div>
-    <div class="stepItem" data-step="submit"><span class="stepDot"></span>6. Click submit</div>
+<main>
+<div class="tool" id="try">
+  <div class="tabs">
+    <button id="tabGen" class="on"><svg viewBox="0 0 24 24"><path d="M5 3v14l3.8-3.4 2.4 5 2.4-1.1-2.4-5H16z"/></svg>Move</button>
+    <button id="tabSession"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M15 17h2"/></svg>Fill a form</button>
+    <button id="tabJourney"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="12" cy="7" r="2"/><circle cx="19" cy="16" r="2"/><path d="M6.2 16.3 10.8 8.8M13.3 8.6l4.3 5.8"/></svg>Many stops</button>
+    <button id="tabType"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Type</button>
+    <button id="tabScroll"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></svg>Scroll</button>
+    <button id="tabTouch"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11l5 1.2a2 2 0 0 1 1.5 2.2L18 18a3 3 0 0 1-3 3h-3.2a3 3 0 0 1-2.4-1.2L5.8 15a1.5 1.5 0 0 1 2.3-1.9L9 14z"/></svg>Touch, pen</button>
+    <button id="tabDraw"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3"/></svg>Draw yours</button>
+    <button id="tabMcp"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Developers</button>
   </div>
-</div>
 
-<div class="stage hidden" id="typeStageWrap">
-  <div class="typeStage">
-    <div class="typeScreen" id="typeScreen"><span id="typeOut"></span><span class="caret"></span></div>
-    <div class="typeMeta">
-      <span id="typeStatus">Press Run Typing to animate realistic key timing.</span>
-      <span id="typeKeyBadge" class="badge cyan">ready</span>
-    </div>
-    <div class="rhythmWrap">
-      <div class="rhythmTitle">
-        <span>Key-gap rhythm (each bar = real delay between keys)</span>
-        <span><span style="color:var(--cyan)">normal</span> / <span style="color:var(--amber)">pause</span> / <span style="color:var(--rose)">backspace</span></span>
+  <div id="savedNote" class="savedNote hidden" role="status"></div>
+
+  <div class="work">
+    <div>
+      <div class="stage gen" id="canvasStage">
+        <canvas id="cv" width="1800" height="1040" aria-label="The picture where the path is drawn"></canvas>
+        <div id="jHud" class="jHud hidden"><span id="jClock">0 ms</span><span id="jEvents">0 / 0</span><span id="jHz">60 Hz</span><span id="jState">moving</span></div>
+        <div id="hint" class="hint" role="status"></div>
+        <div class="legend" id="speedLegend"><span>slow</span><div class="bar"></div><span>fast</span></div>
+        <div id="jLegend" class="jLegend hidden"><span><i style="background:#26b596"></i>start</span><span><i style="background:#9aa7b4"></i>stop</span><span><i style="background:#e3b341"></i>end</span><span><i style="border:2px solid #e3b341;border-radius:2px"></i>rest</span><span><i style="border:2px solid #58a6ff"></i>click</span></div>
+        <div class="stepList hidden" id="stepList">
+          <div class="stepItem" data-step="move_input">1 Move</div>
+          <div class="stepItem" data-step="click_input">2 Click</div>
+          <div class="stepItem" data-step="type_text">3 Type</div>
+          <div class="stepItem" data-step="move_card">4 Move on</div>
+          <div class="stepItem" data-step="scroll_read">5 Scroll and read</div>
+          <div class="stepItem" data-step="submit">6 Send</div>
+        </div>
       </div>
-      <div class="rhythmBars" id="rhythmBars"></div>
-    </div>
-  </div>
-</div>
 
-<div class="stage hidden" id="scrollStageWrap">
-  <div class="scrollStage">
-    <div class="scrollTopBar">
-      <span id="scrollStatus" class="badge cyan">Ready to scroll</span>
-      <span id="scrollPosLabel" style="font-size:13px;color:var(--muted)">Position: 0%</span>
-    </div>
-    <div class="articleBox" id="articleBox">
-      <div class="articleInner" id="articleInner">
-        <h3>Natural Reading &amp; Wheel Bursts</h3>
-        <p>Real readers do not scroll at a flat mechanical rate. They flick the wheel in short bursts, pause to scan a paragraph, and flick again when ready.</p>
-        <div class="articleCard">Burst 1: Quick initial wheel ticks move the opening paragraph into the middle of the screen.</div>
-        <p>During a reading pause, wheel activity stops completely while the reader scans key numbers and headings. Short pauses last around half a second; deeper reads take over a second.</p>
-        <div class="articleCard">Burst 2: Each tick inside a wheel burst has slight natural spacing rather than identical millisecond intervals.</div>
-        <p>Direction can switch cleanly between scrolling down through long pages and scrolling back up to re-check a section near the top.</p>
-        <div class="articleCard">Burst 3: Combining wheel bursts with natural reading pauses creates realistic page-browsing timing.</div>
-        <p>Every seed reproduces the exact same wheel burst sequence, while changing the seed gives fresh timing variation every time.</p>
-        <div class="articleCard">End of preview article — adjust direction, scroll amount, bursts, or reading pause below.</div>
+      <div class="stage hidden" id="typeStageWrap">
+        <div class="screenBox">
+          <div class="lineRow"><span id="typeStatus">Press Type it.</span><span id="typeKeyBadge" class="badge">ready</span></div>
+          <div class="typeScreen" id="typeScreen"><span id="typeOut"></span><span class="caret"></span></div>
+          <div class="rhythmBars" id="rhythmBars"></div>
+          <div class="lineRow"><span>One bar is the time before the next key.</span><span class="key"><i style="background:#58a6ff"></i>key<i style="background:#2f6fc9"></i>small pause<i style="background:#f0773a"></i>typo fixed</span></div>
+        </div>
       </div>
-      <div class="scrollTrack"><div class="scrollThumb" id="scrollThumb"></div></div>
-    </div>
-    <div class="burstStrip" id="burstStrip"></div>
-  </div>
-</div>
 
-<div class="stage hidden mcpStage" id="mcpStageWrap">
-  <div class="mcpGrid">
-    <div class="mcpBox">
-      <h4><span>Arguments (JSON, editable)</span></h4>
-      <textarea id="mcpArgs" spellcheck="false"></textarea>
-      <p class="hint" id="mcpHint">Pick a method or tool, edit the JSON arguments, then press Run MCP Call. Calls go to the live Rust server.</p>
+      <div class="stage hidden" id="scrollStageWrap">
+        <div class="screenBox">
+          <div class="lineRow"><span id="scrollStatus" class="badge">ready</span><span id="scrollPosLabel">0 %</span></div>
+          <div class="articleBox" id="articleBox">
+            <div class="articleInner" id="articleInner">
+              <h3>A page to read</h3>
+              <p>People do not scroll at one speed. A finger turns the wheel a few times, quickly, and then stops.</p>
+              <p>While the wheel stands still, the eyes read. A short look takes half a second. A longer text takes more than a second.</p>
+              <p>Then the finger turns the wheel again. The times between two clicks of the wheel are never all the same.</p>
+              <p>Some people go back up to read a line again. Choose the direction "up" to see that.</p>
+              <p>The line under this page shows each turn of the wheel: how many clicks it had and how long the reader stopped after it.</p>
+              <p>Press Scroll again and the times change. Tick "Same one each time" and they stay as they are.</p>
+              <p>This is the end of the page.</p>
+            </div>
+            <div class="scrollTrack"><div class="scrollThumb" id="scrollThumb"></div></div>
+          </div>
+          <div class="burstStrip" id="burstStrip"></div>
+        </div>
+      </div>
+
+      <div class="stage hidden" id="mcpStageWrap">
+        <div class="mcpGrid">
+          <div class="mcpBox">
+            <div class="bar2"><span>Your values (JSON, you can edit them)</span></div>
+            <textarea id="mcpArgs" spellcheck="false" aria-label="Values as JSON"></textarea>
+          </div>
+          <div class="mcpBox">
+            <div class="bar2"><span id="mcpRespTitle">Answer</span><button class="mini" id="mcpCopyResp">Copy</button></div>
+            <pre id="mcpResp">Press Send.</pre>
+          </div>
+          <div class="mcpBox mcpSnip">
+            <div class="bar2"><span>The same call in a terminal</span><button class="mini" id="mcpCopyCurl">Copy</button></div>
+            <pre id="mcpCurl">-</pre>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="mcpBox">
-      <h4><span id="mcpReqTitle">Request: POST /mcp</span><button class="mcpMini" id="mcpCopyReq">Copy</button></h4>
-      <pre id="mcpReq">-</pre>
-    </div>
-    <div class="mcpBox">
-      <h4><span id="mcpRespTitle">Response</span><button class="mcpMini" id="mcpCopyResp">Copy</button></h4>
-      <pre id="mcpResp">Press Run MCP Call.</pre>
-    </div>
-  </div>
-  <div class="mcpGrid mcpSnip">
-    <div class="mcpBox">
-      <h4><span>curl (copy and run in a terminal)</span><button class="mcpMini" id="mcpCopyCurl">Copy</button></h4>
-      <pre id="mcpCurl">-</pre>
-    </div>
-    <div class="mcpBox">
-      <h4><span>MCP client config (stdio, local Rust binary)</span><button class="mcpMini" id="mcpCopyCfg">Copy</button></h4>
-      <pre id="mcpCfg">{
+
+    <aside class="side">
+      <section class="panel" data-tab="gen">
+        <h2>Move the mouse</h2>
+        <p class="say">Press the button for a new path. Click two points in the picture to choose another start and target.</p>
+        <div class="controls" id="genControls">
+          <label>Action
+            <select id="action">
+              <option value="move">move</option>
+              <option value="click">click</option>
+              <option value="double">double click</option>
+              <option value="right_click">right click</option>
+              <option value="drag">drag</option>
+              <option value="hover">hover</option>
+            </select>
+          </label>
+          <label>Style
+            <select id="style">
+              <option value="">any</option>
+              <option>slow</option>
+              <option>careful</option>
+              <option selected>normal</option>
+              <option>fast</option>
+              <option>gamer</option>
+            </select>
+          </label>
+          <label class="full">Person
+            <select id="persona">
+              <option value="">anybody</option>
+              <option value="1">person 1</option><option value="2">person 2</option><option value="3">person 3</option><option value="4">person 4</option>
+              <option value="5">person 5</option><option value="6">person 6</option><option value="7">person 7</option><option value="8">person 8</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnGen" class="primary">New path</button>
+        <label class="keep" for="lockSeed"><input id="lockSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnReplay">Play again</button><button id="btnJson">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Hand
+              <select id="accessibility">
+                <option value="" selected>steady</option>
+                <option value="mild_tremor">mild tremor</option>
+                <option value="strong_tremor">strong tremor</option>
+                <option value="slow_pointer">slow pointer</option>
+                <option value="high_correction">many corrections</option>
+                <option value="keyboard_only">keyboard only</option>
+              </select>
+            </label>
+            <label>Lowest score
+              <select id="minScore">
+                <option value="">off</option>
+                <option value="0.80">0.80</option>
+                <option value="0.85">0.85</option>
+                <option value="0.90" selected>0.90</option>
+                <option value="0.95">0.95</option>
+              </select>
+            </label>
+            <label>Seed
+              <input id="seed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnNewSeed">New seed</button></label>
+          </div>
+          <p class="tip" id="minScoreHint">Lowest score: a path below it is swapped for a better one. Seed: the number behind a path. The same seed gives the same path.</p>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="session">
+        <h2>Fill in a form</h2>
+        <p class="say">One run from start to end: move, click, type, scroll, read and send.</p>
+        <div class="controls" id="sessionControls">
+          <label class="full">Text to type
+            <input id="sessText" type="text" maxlength="60" value="Mouse Path Demo">
+          </label>
+          <label>Style
+            <select id="sessStyle">
+              <option value="slow">slow</option>
+              <option value="careful">careful</option>
+              <option value="normal" selected>normal</option>
+              <option value="fast">fast</option>
+              <option value="gamer">gamer</option>
+            </select>
+          </label>
+          <label>Person
+            <select id="sessPersona">
+              <option value="">anybody</option>
+              <option value="1">person 1</option><option value="2">person 2</option><option value="3">person 3</option><option value="4">person 4</option>
+              <option value="5">person 5</option><option value="6">person 6</option><option value="7">person 7</option><option value="8">person 8</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnSessRun" class="primary">Fill the form</button>
+        <label class="keep" for="lockSessSeed"><input id="lockSessSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnSessReplay">Play again</button><button id="btnJsonSess">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Seed
+              <input id="sessSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnSessSeed">New seed</button></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="journey">
+        <h2>Many stops, one way</h2>
+        <p class="say">The pointer visits every stop in one go, and rests like a hand does.</p>
+        <div class="controls" id="journeyControls">
+          <label class="full">Route
+            <select id="jPreset">
+              <option value="nav3">3 stops</option>
+              <option value="form4">4 stops in a form, with clicks</option>
+              <option value="read5">5 stops while reading</option>
+            </select>
+          </label>
+          <label>Click at each stop
+            <select id="jClick">
+              <option value="0" selected>no</option>
+              <option value="1">yes</option>
+            </select>
+          </label>
+          <label>Mouse speed
+            <select id="jHzSel">
+              <option value="default">default</option>
+              <option value="60" selected>60 Hz</option>
+              <option value="125">125 Hz</option>
+              <option value="500">500 Hz</option>
+              <option value="1000">1000 Hz</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnJRun" class="primary">New journey</button>
+        <label class="keep" for="lockJSeed"><input id="lockJSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnJReplay">Play again</button><button id="btnJsonJourney">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Rest at a stop
+              <select id="jIdle">
+                <option value="1" selected>long</option>
+                <option value="0">short</option>
+              </select>
+            </label>
+            <label>Hand drifts at rest
+              <select id="jIdleDrift">
+                <option value="0" selected>no</option>
+                <option value="1">yes</option>
+              </select>
+            </label>
+            <label>Seed
+              <input id="jSeed" type="number" min="0" max="2147483647" value="16" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnJSeed">New seed</button></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="type">
+        <h2>Type a text</h2>
+        <p class="say">Write your own text. It is typed with real key times, and with typos that get fixed.</p>
+        <div class="controls" id="typeControls">
+          <label class="full">Your text
+            <input id="typeInput" type="text" maxlength="120" value="Hello! I type like a real person.">
+          </label>
+          <label>Speed
+            <select id="typeSpeed">
+              <option value="42">slow</option>
+              <option value="68" selected>normal</option>
+              <option value="105">fast</option>
+            </select>
+          </label>
+          <label>Typos
+            <select id="typeTypos">
+              <option value="true" selected>yes, and fixed</option>
+              <option value="false">no</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnTypeRun" class="primary">Type it</button>
+        <label class="keep" for="lockTypeSeed"><input id="lockTypeSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnTypeReplay">Play again</button><button id="btnJsonType">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Seed
+              <input id="typeSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnTypeSeed">New seed</button></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="scroll">
+        <h2>Scroll and read</h2>
+        <p class="say">The wheel turns a few times, then stops while the eyes read.</p>
+        <div class="controls" id="scrollControls">
+          <label>Direction
+            <select id="scrollDir">
+              <option value="true" selected>down</option>
+              <option value="false">up</option>
+            </select>
+          </label>
+          <label>Each time
+            <select id="scrollTicks">
+              <option value="4">a little</option>
+              <option value="8" selected>medium</option>
+              <option value="14">a lot</option>
+            </select>
+          </label>
+          <label>How many times
+            <select id="scrollBursts">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label>Stop to read
+            <select id="scrollPause">
+              <option value="short">short</option>
+              <option value="normal" selected>normal</option>
+              <option value="long">long</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnScrollRun" class="primary">Scroll</button>
+        <label class="keep" for="lockScrollSeed"><input id="lockScrollSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnScrollReplay">Play again</button><button id="btnJsonScroll">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Seed
+              <input id="scrollSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnScrollSeed">New seed</button></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="touch">
+        <h2>Fingers and a pen</h2>
+        <p class="say">Real swipes, taps and pen strokes. A thick line means more pressure.</p>
+        <div class="controls" id="touchControls">
+          <label>With
+            <select id="touchPointer">
+              <option value="touch" selected>a finger</option>
+              <option value="pen">a pen</option>
+            </select>
+          </label>
+          <label>Gesture
+            <select id="touchGesture">
+              <option value="swipe" selected>swipe</option>
+              <option value="tap">tap</option>
+              <option value="long_press">long press</option>
+              <option value="pinch">pinch</option>
+              <option value="flick_scroll">flick</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnTouchRun" class="primary">New gesture</button>
+        <label class="keep" for="lockTouchSeed"><input id="lockTouchSeed" type="checkbox" autocomplete="off">Same one each time (Lock Seed)</label>
+        <div class="pair"><button id="btnTouchReplay">Play again</button><button id="btnJsonTouch">See the data</button></div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="controls">
+            <label>Seed
+              <input id="touchSeed" type="number" min="0" max="2147483647" value="12" inputmode="numeric">
+            </label>
+            <label>&nbsp;<button id="btnTouchSeed">New seed</button></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel hidden" data-tab="draw">
+        <h2>Draw your own</h2>
+        <p class="say">Draw one line in the picture with your mouse or finger. When you let go, you see how human it looks to the checker.</p>
+        <button id="btnClear" class="primary">Draw a new line</button>
+        <button id="btnJsonDraw">See the data</button>
+      </section>
+
+      <section class="panel hidden" data-tab="mcp">
+        <h2>Call the server</h2>
+        <p class="say" id="mcpHint">Choose a call, change the values if you like, and press Send. It goes to the live Rust server.</p>
+        <div class="controls" id="mcpControls">
+          <label class="full">Call
+            <select id="mcpTool">
+              <option value="tools/list">tools/list</option>
+              <option value="initialize">initialize</option>
+              <option value="ping">ping</option>
+              <option value="generate_path" selected>generate_path</option>
+              <option value="score_path">score_path</option>
+              <option value="generate_journey">generate_journey</option>
+              <option value="generate_type">generate_type</option>
+              <option value="generate_scroll">generate_scroll</option>
+              <option value="generate_session">generate_session</option>
+              <option value="generate_touch">generate_touch</option>
+              <option value="generate_pen">generate_pen</option>
+              <option value="generate_accessibility">generate_accessibility</option>
+            </select>
+          </label>
+          <label class="full">Example
+            <select id="mcpPreset">
+              <option value="default">the normal example</option>
+              <option value="seed10">a path with a low score</option>
+              <option value="seed10min">the same, with lowest score 0.90</option>
+            </select>
+          </label>
+        </div>
+        <button id="btnMcpRun" class="primary">Send</button>
+        <button id="btnMcpReset">Put the example back</button>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="bar2"><span id="mcpReqTitle">The request (POST /mcp)</span><button class="mini" id="mcpCopyReq">Copy</button></div>
+          <pre id="mcpReq">-</pre>
+          <div class="bar2" style="margin-top:12px"><span>Settings for an MCP client</span><button class="mini" id="mcpCopyCfg">Copy</button></div>
+          <pre id="mcpCfg">{
   "mcpServers": {
     "mouse-path": {
       "command": "mouse-path",
@@ -718,425 +617,139 @@
     }
   }
 }</pre>
-    </div>
+        </details>
+      </section>
+    </aside>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k" id="k1">Time</div><div class="v" id="v1">-</div></div>
+    <div class="stat"><div class="k" id="k2">Points</div><div class="v" id="v2">-</div></div>
+    <div class="stat"><div class="k" id="k3">Length</div><div class="v" id="v3">-</div></div>
+    <div class="stat"><div class="k" id="k4">Human score</div><div class="v" id="v4">-</div></div>
+    <div class="stat"><div class="k" id="k5">Looks</div><div class="v" id="v5">-</div></div>
+  </div>
+
+  <details class="events hidden" id="streamBox">
+    <summary>Every event of this journey</summary>
+    <div class="bar2"><span>number, kind, time in ms, x, y &nbsp;(kind: 1 move, <span class="sDown">2 press</span>, <span class="sUp">3 let go</span>)</span><button id="btnJCopy" class="mini">Copy</button></div>
+    <pre id="streamText"></pre>
+    <div class="streamNote" id="streamNote"></div>
+  </details>
+
+  <div class="json" id="jsonBox">
+    <div class="bar2"><span id="jsonTitle">The data</span><button id="btnCopy" class="mini">Copy</button></div>
+    <pre id="jsonText"></pre>
   </div>
 </div>
 
-<div id="genControls" class="controls">
-  <label>Action
-    <select id="action">
-      <option value="move">move</option>
-      <option value="click">click</option>
-      <option value="double">double click</option>
-      <option value="right_click">right click</option>
-      <option value="drag">drag</option>
-      <option value="hover">hover</option>
-    </select>
-  </label>
-  <label>Style
-    <select id="style">
-      <option value="">default</option>
-      <option>slow</option>
-      <option>careful</option>
-      <option selected>normal</option>
-      <option>fast</option>
-      <option>gamer</option>
-    </select>
-  </label>
-  <label>Persona
-    <select id="persona">
-      <option value="">none</option>
-      <option>1</option><option>2</option><option>3</option><option>4</option>
-      <option>5</option><option>6</option><option>7</option><option>8</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="seed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockSeed" type="checkbox" autocomplete="off">Lock Seed</label>
+<section class="part" id="mouse">
+  <h2>See it move</h2>
+  <p class="lead">Real output, at real speed. Click a picture to make it large.</p>
+
+  <h3>Next to other tools</h3>
+  <figure class="wide"><a href="media/tools.gif" target="_blank" rel="noopener"><img src="media/tools.gif" width="1600" height="800" alt="Eight ways to move a pointer, four calls each: a jump, ruler lines, formula curves, recorded paths, and Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>The same start and the same end.</b> Four calls each. Orange is another tool, blue is Mouse Path.</figcaption></figure>
+
+  <h3>Never the same path</h3>
+  <div class="pics">
+    <figure><a href="media/always-new.gif" target="_blank" rel="noopener"><img src="media/always-new.gif" width="1200" height="750" alt="Eight calls without a seed give eight paths, eight calls with a seed give the same path" loading="lazy" decoding="async"></a><figcaption><b>Always new.</b> Only with a seed do you get the same path again.</figcaption></figure>
+    <figure><a href="media/directions.gif" target="_blank" rel="noopener"><img src="media/directions.gif" width="1200" height="750" alt="From the middle to twenty places, every path another one" loading="lazy" decoding="async"></a><figcaption><b>Any direction, any distance.</b> Every path is another one.</figcaption></figure>
   </div>
-  <label>Accessibility
-    <select id="accessibility">
-      <option value="" selected>Off</option>
-      <option value="mild_tremor">mild_tremor</option>
-      <option value="strong_tremor">strong_tremor</option>
-      <option value="slow_pointer">slow_pointer</option>
-      <option value="high_correction">high_correction</option>
-      <option value="keyboard_only">keyboard_only</option>
-    </select>
-  </label>
-  <label>Min score
-    <select id="minScore">
-      <option value="">Off</option>
-      <option value="0.80">0.80</option>
-      <option value="0.85">0.85</option>
-      <option value="0.90" selected>0.90</option>
-      <option value="0.95">0.95</option>
-    </select>
-  </label>
-</div>
-<p class="hint" id="minScoreHint">Min score is a quality floor: when a seed scores below it, the engine takes a higher-scoring path. This demo starts with 0.90. With Off, paths come as they are: about 1 in 20 gets a low score, as about 1 in 6 moves of real people does.</p>
+  <figure class="wide"><a href="media/million.gif" target="_blank" rel="noopener"><img src="media/million.gif" width="1200" height="676" alt="1, 10, 100 and so on up to 1,000,000 different paths" loading="lazy" decoding="async"></a><figcaption><b>One million paths.</b> One start, one end, and no path twice.</figcaption></figure>
 
-<div id="typeControls" class="controls hidden">
-  <label style="grid-column: span 2;">Text to type (max 120 chars)
-    <input id="typeInput" type="text" maxlength="120" value="Hello! Testing natural typing rhythm.">
-  </label>
-  <label>Speed
-    <select id="typeSpeed">
-      <option value="42">slow (~42 WPM)</option>
-      <option value="68" selected>normal (~68 WPM)</option>
-      <option value="105">fast (~105 WPM)</option>
-    </select>
-  </label>
-  <label>Typos
-    <select id="typeTypos">
-      <option value="true" selected>on (natural fixes)</option>
-      <option value="false">off (clean)</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="typeSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockTypeSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockTypeSeed" type="checkbox" autocomplete="off">Lock Seed</label>
-  </div>
-</div>
-
-<div id="scrollControls" class="controls hidden">
-  <label>Direction
-    <select id="scrollDir">
-      <option value="true" selected>down</option>
-      <option value="false">up</option>
-    </select>
-  </label>
-  <label>Amount per burst
-    <select id="scrollTicks">
-      <option value="4">light (4 ticks)</option>
-      <option value="8" selected>medium (8 ticks)</option>
-      <option value="14">deep (14 ticks)</option>
-    </select>
-  </label>
-  <label>Bursts
-    <select id="scrollBursts">
-      <option value="1">1 burst</option>
-      <option value="2">2 bursts</option>
-      <option value="3" selected>3 bursts</option>
-      <option value="4">4 bursts</option>
-    </select>
-  </label>
-  <label>Reading pause
-    <select id="scrollPause">
-      <option value="short">short (~600 ms)</option>
-      <option value="normal" selected>normal (~1100 ms)</option>
-      <option value="long">long (~1800 ms)</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="scrollSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockScrollSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockScrollSeed" type="checkbox" autocomplete="off">Lock Seed</label>
-  </div>
-</div>
-
-<div id="sessionControls" class="controls hidden">
-  <label style="grid-column: span 2;">Form text (max 60 chars)
-    <input id="sessText" type="text" maxlength="60" value="Mouse Path Demo">
-  </label>
-  <label>Style
-    <select id="sessStyle">
-      <option value="slow">slow</option>
-      <option value="careful">careful</option>
-      <option value="normal" selected>normal</option>
-      <option value="fast">fast</option>
-      <option value="gamer">gamer</option>
-    </select>
-  </label>
-  <label>Persona
-    <select id="sessPersona">
-      <option value="">none</option>
-      <option>1</option><option>2</option><option>3</option><option>4</option>
-      <option>5</option><option>6</option><option>7</option><option>8</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="sessSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockSessSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockSessSeed" type="checkbox" autocomplete="off">Lock Seed</label>
-  </div>
-</div>
-
-
-<div id="journeyControls" class="controls hidden">
-  <label style="grid-column: span 2;">Journey preset
-    <select id="jPreset">
-      <option value="nav3">3-point navigation</option>
-      <option value="form4">4-point form click flow</option>
-      <option value="read5">Long reading + click flow</option>
-    </select>
-  </label>
-  <label>Polling rate
-    <select id="jHzSel">
-      <option value="default">default clock</option>
-      <option value="60" selected>60 Hz</option>
-      <option value="125">125 Hz</option>
-      <option value="500">500 Hz</option>
-      <option value="1000">1000 Hz</option>
-    </select>
-  </label>
-  <label>Pause + idle drift
-    <select id="jIdle">
-      <option value="1" selected>on (resting drift)</option>
-      <option value="0">off (short still pause)</option>
-    </select>
-  </label>
-  <label>Idle drift
-    <select id="jIdleDrift">
-      <option value="0" selected>off</option>
-      <option value="1">on (gentle drift)</option>
-    </select>
-  </label>
-  <label>Click at waypoints
-    <select id="jClick">
-      <option value="0" selected>off (move only)</option>
-      <option value="1">on (press + release)</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="jSeed" type="number" min="0" max="2147483647" value="16" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockJSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockJSeed" type="checkbox" autocomplete="off">Lock Seed</label>
-  </div>
-</div>
-
-
-<div class="actions" id="genActions">
-  <button id="btnGen" class="primary">Generate Path</button>
-  <button id="btnReplay">Replay</button>
-  <button id="btnNewSeed">New Seed</button>
-  <button id="btnJson">Raw JSON</button>
-</div>
-<div class="actions hidden" id="drawActions">
-  <button id="btnScore" class="primary">Score Path</button>
-  <button id="btnClear">Clear</button>
-  <button id="btnJsonDraw">Raw JSON</button>
-</div>
-<div class="actions hidden" id="typeActions">
-  <button id="btnTypeRun" class="primary">Run Typing</button>
-  <button id="btnTypeReplay">Replay</button>
-  <button id="btnTypeSeed">New Seed</button>
-  <button id="btnJsonType">Raw JSON</button>
-</div>
-<div class="actions hidden" id="scrollActions">
-  <button id="btnScrollRun" class="primary">Run Scroll</button>
-  <button id="btnScrollReplay">Replay</button>
-  <button id="btnScrollSeed">New Seed</button>
-  <button id="btnJsonScroll">Raw JSON</button>
-</div>
-<div class="actions hidden" id="sessionActions">
-  <button id="btnSessRun" class="primary">Run Session</button>
-  <button id="btnSessReplay">Replay</button>
-  <button id="btnSessSeed">New Seed</button>
-  <button id="btnJsonSess">Raw JSON</button>
-</div>
-
-<div class="actions hidden" id="journeyActions">
-  <button id="btnJRun" class="primary">Play Journey</button>
-  <button id="btnJReplay">Replay</button>
-  <button id="btnJSeed">New Seed</button>
-  <button id="btnJCopy">Copy stream</button>
-  <button id="btnJsonJourney">Raw JSON</button>
-</div>
-
-
-<div id="touchControls" class="controls hidden">
-  <label>Pointer type
-    <select id="touchPointer">
-      <option value="touch" selected>touch (finger)</option>
-      <option value="pen">pen (stylus)</option>
-    </select>
-  </label>
-  <label>Gesture
-    <select id="touchGesture">
-      <option value="swipe" selected>swipe</option>
-      <option value="tap">tap</option>
-      <option value="long_press">long_press</option>
-      <option value="pinch">pinch (two fingers)</option>
-      <option value="flick_scroll">flick_scroll</option>
-    </select>
-  </label>
-  <div class="seedGroup">
-  <label>Seed
-    <input id="touchSeed" type="number" min="0" max="2147483647" value="12" inputmode="numeric">
-  </label>
-  <label class="lockSeed" for="lockTouchSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockTouchSeed" type="checkbox" autocomplete="off">Lock Seed</label>
-  </div>
-</div>
-<div class="actions hidden" id="touchActions">
-  <button id="btnTouchRun" class="primary">Run Touch / Pen</button>
-  <button id="btnTouchReplay">Replay</button>
-  <button id="btnTouchSeed">New Seed</button>
-  <button id="btnJsonTouch">Raw JSON</button>
-</div>
-
-<div id="mcpControls" class="controls hidden">
-  <label>MCP method / tool
-    <select id="mcpTool">
-      <option value="tools/list">tools/list</option>
-      <option value="initialize">initialize</option>
-      <option value="ping">ping</option>
-      <option value="generate_path" selected>generate_path</option>
-      <option value="score_path">score_path</option>
-      <option value="generate_journey">generate_journey</option>
-      <option value="generate_type">generate_type</option>
-      <option value="generate_scroll">generate_scroll</option>
-      <option value="generate_session">generate_session</option>
-      <option value="generate_touch">generate_touch</option>
-      <option value="generate_pen">generate_pen</option>
-      <option value="generate_accessibility">generate_accessibility</option>
-    </select>
-  </label>
-  <label>Quick preset
-    <select id="mcpPreset">
-      <option value="default">default example</option>
-      <option value="seed10">generate_path seed=30 (about 57%)</option>
-      <option value="seed10min">generate_path seed=30 + min_score 0.90</option>
-    </select>
-  </label>
-</div>
-
-<div class="actions hidden" id="mcpActions">
-  <button id="btnMcpRun" class="primary">Run MCP Call</button>
-  <button id="btnMcpReset">Reset arguments</button>
-</div>
-
-<div class="stats">
-  <div class="stat"><div class="k" id="k1">Points</div><div class="v" id="v1">-</div></div>
-  <div class="stat"><div class="k" id="k2">Duration</div><div class="v" id="v2">-</div></div>
-  <div class="stat"><div class="k" id="k3">Distance</div><div class="v" id="v3">-</div></div>
-  <div class="stat"><div class="k" id="k4">Realism score</div><div class="v" id="v4">-</div></div>
-  <div class="stat"><div class="k" id="k5">Label</div><div class="v" id="v5">-</div></div>
-</div>
-
-<div class="json" id="jsonBox">
-  <div class="top">
-    <span id="jsonTitle">API request &amp; response</span>
-    <button id="btnCopy" style="padding:5px 12px;font-size:12px">Copy</button>
-  </div>
-  <pre id="jsonText"></pre>
-</div>
-
-
-<div class="stream hidden" id="streamBox">
-  <div class="top">
-    <span>Event stream &nbsp;<b>index,code,timestamp_ms,x_px,y_px;</b></span>
-    <button id="btnCopyStream" style="padding:5px 12px;font-size:12px">Copy stream</button>
-  </div>
-  <div class="streamKeys">
-    <span class="sMove">1 = move</span>
-    <span class="sDown">2 = down (button press)</span>
-    <span class="sUp">3 = up (button release)</span>
-    <span class="carryKey">highlighted = first event after a pause at a waypoint (clock + position carry over)</span>
-  </div>
-  <pre id="streamText"></pre>
-  <div class="streamNote" id="streamNote"></div>
-</div>
-
-
-<section class="tests" id="tests">
-  <span class="eyebrow">Measured, not claimed</span>
-  <h2>How Mouse Path was tested</h2>
-  <p class="testsLead">One test is not enough: a path can pass one checker and fail another. So every part goes through several kinds of test, each with an open tool. Every result has a colour.</p>
-  <div class="testsLegend">
-    <span class="lg good"><i></i><b>Green</b> as good as a real person, or passed in full</span>
-    <span class="lg mid"><i></i><b>Yellow</b> a gap you can measure</span>
-    <span class="lg weak"><i></i><b>Red</b> a weak point</span>
+  <h3>Like a real hand</h3>
+  <div class="pics">
+    <figure><a href="media/compare.gif" target="_blank" rel="noopener"><img src="media/compare.gif" width="1600" height="800" alt="A plain line next to a Mouse Path move" loading="lazy" decoding="async"></a><figcaption><b>A plain line, and Mouse Path.</b> It speeds up, slows down and lands.</figcaption></figure>
+    <figure><a href="media/screen.gif" target="_blank" rel="noopener"><img src="media/screen.gif" width="1600" height="800" alt="Without a screen size some moves run past the edge, with one every move stays on it" loading="lazy" decoding="async"></a><figcaption><b>It stays on the screen.</b> Give the size of the screen, and no path leaves it.</figcaption></figure>
+    <figure><a href="media/overshoot.gif" target="_blank" rel="noopener"><img src="media/overshoot.gif" width="1200" height="750" alt="A move runs past the target and comes back, with a lens on the target" loading="lazy" decoding="async"></a><figcaption><b>Past the target, and back.</b> As a hand does it.</figcaption></figure>
+    <figure><a href="media/target-size.gif" target="_blank" rel="noopener"><img src="media/target-size.gif" width="1200" height="750" alt="The same distance to a target of 150, 40 and 10 px" loading="lazy" decoding="async"></a><figcaption><b>A small target takes longer.</b> A large, a small and a tiny button.</figcaption></figure>
+    <figure><a href="media/people.gif" target="_blank" rel="noopener"><img src="media/people.gif" width="1200" height="750" alt="Six people make the same move" loading="lazy" decoding="async"></a><figcaption><b>Different people.</b> Each one moves in its own steady way.</figcaption></figure>
+    <figure><a href="media/styles.gif" target="_blank" rel="noopener"><img src="media/styles.gif" width="1200" height="750" alt="The same move in five styles" loading="lazy" decoding="async"></a><figcaption><b>Different styles.</b> Slow, normal, fast, gamer and trackpad.</figcaption></figure>
+    <figure><a href="media/mouse-rates.gif" target="_blank" rel="noopener"><img src="media/mouse-rates.gif" width="1200" height="750" alt="One move from a mouse with 60, 125, 500 and 1000 reports a second" loading="lazy" decoding="async"></a><figcaption><b>Any mouse.</b> From 60 to 1000 reports a second.</figcaption></figure>
+    <figure><a href="media/shake.gif" target="_blank" rel="noopener"><img src="media/shake.gif" width="1200" height="750" alt="A steady hand, a mild tremor and a strong tremor" loading="lazy" decoding="async"></a><figcaption><b>A hand that shakes.</b> To test your page for everyone.</figcaption></figure>
   </div>
 
-  <div class="kpis">
-    <div class="kpi"><b>16,000,000</b><span>calls in four languages, and every path was different. <em>0</em> off the screen, <em>0</em> ruler lines.</span></div>
-    <div class="kpi"><b>0.73 <small>vs</small> 0.77</b><span>a trained checker on Mouse Path, and on another real person. 0.50 means it cannot tell.</span></div>
-    <div class="kpi"><b>11 % <small>vs</small> 10 to 15 %</b><span>of moves a checker marks as odd: Mouse Path, and real people.</span></div>
-    <div class="kpi"><b>4 <small>languages</small></b><span>Python, JavaScript, Rust and Go: the same features, the same commands, the same result for a seed.</span></div>
+  <h3>On a web page</h3>
+  <div class="pics">
+    <figure><a href="media/clicks.gif" target="_blank" rel="noopener"><img src="media/clicks.gif" width="1200" height="750" alt="A click, a double click and a right click with their real times" loading="lazy" decoding="async"></a><figcaption><b>Clicks.</b> The hand stops, presses, and lets go.</figcaption></figure>
+    <figure><a href="media/actions.gif" target="_blank" rel="noopener"><img src="media/actions.gif" width="1200" height="750" alt="The pointer clicks, drags and scrolls" loading="lazy" decoding="async"></a><figcaption><b>Click, drag and scroll.</b> All with one tool.</figcaption></figure>
+    <figure><a href="media/journey.gif" target="_blank" rel="noopener"><img src="media/journey.gif" width="1200" height="750" alt="Five stops on one clock with a click on each" loading="lazy" decoding="async"></a><figcaption><b>Many stops.</b> One way through many points.</figcaption></figure>
+    <figure><a href="media/reading.gif" target="_blank" rel="noopener"><img src="media/reading.gif" width="1200" height="750" alt="The pointer wanders over a page" loading="lazy" decoding="async"></a><figcaption><b>While you read.</b> The hand wanders over the page.</figcaption></figure>
+    <figure><a href="media/page-scroll.gif" target="_blank" rel="noopener"><img src="media/page-scroll.gif" width="1200" height="750" alt="The page scrolls and the pointer still lands on the button" loading="lazy" decoding="async"></a><figcaption><b>The page scrolls.</b> The pointer still lands on the button.</figcaption></figure>
+    <figure><a href="media/typing.gif" target="_blank" rel="noopener"><img src="media/typing.gif" width="1200" height="750" alt="A sentence typed with real key times" loading="lazy" decoding="async"></a><figcaption><b>Typing.</b> Real key times, and typos that get fixed.</figcaption></figure>
   </div>
 
-  <div class="board">
-    <div class="boardCol">
-      <h3>Mouse moves</h3>
-      <div class="tRow good"><i class="dot"></i><div><b>Desktop moves</b><p>A trained checker scores 0.73 on Mouse Path and 0.77 on another real person (0.50 = it cannot tell, 1.00 = always right).</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Moves in web pages</b><p>0.69, and 0.70 on another real person.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Only the shape of a path</b><p>0.65, and 0.64 on another real person.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Only the times</b><p>0.75, and 0.75 on another real person.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Odd one out</b><p>11 % of Mouse Path moves are marked as odd. Real people: 10 to 15 %. Other tools and formulas: 39 to 100 %.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Next to other tools</b><p>A checker finds Mouse Path in 70 of 100 moves (a guess is 50, another real person 71). Eight other tools and formulas: 100 of 100.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Never the same path</b><p>1,000,000 calls of each of four kinds in Python, JavaScript, Rust and Go: every one of 16,000,000 was different.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Never off the screen, never drawn by a formula</b><p>0 paths off the screen, 0 ruler lines and formula curves in 16,000,000 calls.</p></div><span class="tag">pass</span></div>
-    </div>
-    <div class="boardCol">
-      <h3>Clicks, touch, typing and code</h3>
-      <div class="tRow good"><i class="dot"></i><div><b>Clicks, drags and the wheel</b><p>Nearer to a person than two people are to each other (19 people never seen before).</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Typing</b><p>A checker scores 0.71, and 0.68 on other real people (32 people never seen before).</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Finger taps and long presses</b><p>Taps 0.54 (another real person 0.55), long presses 0.56 (0.57).</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Finger swipes</b><p>0.57, and 0.55 on another real person.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Pen strokes</b><p>0.67, and 0.64 on another real person (only 71 strokes, so less sure).</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Four languages</b><p>12,000 random calls and every saved answer: Python, JavaScript, Rust and Go give the same result every time.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Test suites</b><p>Python 2,136 tests, JavaScript 371, Rust 192 and the Go tests: all pass, 0 failed.</p></div><span class="tag">pass</span></div>
-    </div>
-  </div>
-  <p class="testsNote">Every tool is open (scikit-learn, PyTorch, SciPy, Playwright) and ran on a test PC. No closed checking service and no live website was used. The people in the tests were never seen by the engine.</p>
-
-  <div class="galleryGrid testsPics">
-    <figure><a href="media/tools.png" target="_blank" rel="noopener"><img src="media/tools.png" alt="How often a trained checker finds each tool" loading="lazy" decoding="async"></a><figcaption><b>Next to other tools.</b> The same 6,000 starts and ends for each. Blue is Mouse Path, green is another real person.</figcaption></figure>
-    <figure><a href="media/scores.png" target="_blank" rel="noopener"><img src="media/scores.png" alt="Scores of a trained checker for Mouse Path, another real person and formula paths" loading="lazy" decoding="async"></a><figcaption><b>How easy to tell apart.</b> Blue is Mouse Path, green is another real person, orange are paths from a formula.</figcaption></figure>
-    <figure><a href="media/like-people.png" target="_blank" rel="noopener"><img src="media/like-people.png" alt="Speed, time, bow, way and landing of real people and of Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>The same numbers.</b> Speed, time, bow, way and landing of real people (green) and Mouse Path (blue).</figcaption></figure>
-    <figure><a href="media/languages.png" target="_blank" rel="noopener"><img src="media/languages.png" alt="A million paths of each language, drawn on top of each other" loading="lazy" decoding="async"></a><figcaption><b>A million in each language.</b> Python, JavaScript, Rust and Go draw the same cloud.</figcaption></figure>
-  </div>
-
-  <h3 class="newHead">What got better in this update</h3>
-  <div class="newGrid">
-    <div class="newCard"><b>It stays on the screen</b><p>Give the size of the screen and no path, drag, swipe or pen stroke leaves it. Near an edge another recorded move is taken that fits; nothing is bent or cut.</p></div>
-    <div class="newCard"><b>Every path is new</b><p>Every run on this page asks the live server for a new path. 16,000,000 calls in the four languages gave only different ones.</p></div>
-    <div class="newCard"><b>Like the recordings</b><p>Every path, tap, swipe and pen stroke is a whole real recording, fitted to your two points, with a very small bend so that no two are the same.</p></div>
-    <div class="newCard"><b>Many users at once</b><p>Rust and Go now make paths side by side: about seven times as many a second with many users.</p></div>
-    <div class="newCard"><b>One tool, short names</b><p>A session has move, hover, click, drag, scroll, type, tap, long press, swipe and pen. The same names in all four languages.</p></div>
-    <div class="newCard"><b>Four languages, one answer</b><p>One seed gives the same result in Python, JavaScript, Rust and Go, also at the edge of a screen.</p></div>
+  <h3>Fingers and a pen</h3>
+  <div class="split">
+    <figure><a href="media/touch.gif" target="_blank" rel="noopener"><img src="media/touch.gif" width="1200" height="750" alt="A swipe, a tap and a pinch on a phone, and a pen stroke" loading="lazy" decoding="async"></a></figure>
+    <p>Swipes, taps and pen strokes come from recordings, too. A pen stroke has pressure: the line gets thicker when the hand presses harder.</p>
   </div>
 </section>
 
-<div class="gallery" id="mouse">
-  <h2>See the mouse move</h2>
-  <p class="galleryLead">Every picture is real output from Mouse Path, played in real time.</p>
-  <figure class="wide"><a href="media/tools.gif" target="_blank" rel="noopener"><img src="media/tools.gif" alt="Eight ways to move a pointer, four calls each: a jump, ruler lines, formula curves, recorded paths, and Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>Next to other tools.</b> The same start and the same end, four calls each. <a href="#tests">The test</a></figcaption></figure>
-  <div class="galleryGrid">
-    <figure><a href="media/compare.gif" target="_blank" rel="noopener"><img src="media/compare.gif" alt="A plain line next to a Mouse Path move" loading="lazy" decoding="async"></a><figcaption><b>A plain line, and Mouse Path.</b> It speeds up, slows down and lands.</figcaption></figure>
-    <figure><a href="media/directions.gif" target="_blank" rel="noopener"><img src="media/directions.gif" alt="From the middle to twenty places, every path another one" loading="lazy" decoding="async"></a><figcaption><b>Any direction, any distance.</b> Every path is another one.</figcaption></figure>
-    <figure><a href="media/always-new.gif" target="_blank" rel="noopener"><img src="media/always-new.gif" alt="Eight calls without a seed give eight paths, eight calls with a seed give the same path" loading="lazy" decoding="async"></a><figcaption><b>Always new.</b> Without a seed every call is a new path. With a seed you get the same one again.</figcaption></figure>
-    <figure><a href="media/overshoot.gif" target="_blank" rel="noopener"><img src="media/overshoot.gif" alt="A move runs past the target and comes back, with a lens on the target" loading="lazy" decoding="async"></a><figcaption><b>Past the target, and back.</b> As a hand does it.</figcaption></figure>
-    <figure><a href="media/target-size.gif" target="_blank" rel="noopener"><img src="media/target-size.gif" alt="The same distance to a target of 150, 40 and 10 px" loading="lazy" decoding="async"></a><figcaption><b>A small target takes longer.</b> The same way to a large, a small and a tiny button.</figcaption></figure>
-    <figure><a href="media/styles.gif" target="_blank" rel="noopener"><img src="media/styles.gif" alt="The same move in five styles" loading="lazy" decoding="async"></a><figcaption><b>Styles.</b> Slow, normal, fast, gamer and trackpad.</figcaption></figure>
-    <figure><a href="media/people.gif" target="_blank" rel="noopener"><img src="media/people.gif" alt="Six people make the same move" loading="lazy" decoding="async"></a><figcaption><b>People.</b> Each one moves in its own steady way.</figcaption></figure>
-    <figure><a href="media/clicks.gif" target="_blank" rel="noopener"><img src="media/clicks.gif" alt="A click, a double click and a right click with their real times" loading="lazy" decoding="async"></a><figcaption><b>Clicks.</b> The hand stops, then presses, then lets go.</figcaption></figure>
-    <figure><a href="media/actions.gif" target="_blank" rel="noopener"><img src="media/actions.gif" alt="The pointer clicks, drags and scrolls" loading="lazy" decoding="async"></a><figcaption><b>Click, drag and scroll.</b></figcaption></figure>
-    <figure><a href="media/journey.gif" target="_blank" rel="noopener"><img src="media/journey.gif" alt="Five stops on one clock with a click on each" loading="lazy" decoding="async"></a><figcaption><b>Many stops.</b> One way through many points, on one clock.</figcaption></figure>
-    <figure><a href="media/reading.gif" target="_blank" rel="noopener"><img src="media/reading.gif" alt="The pointer wanders over a page" loading="lazy" decoding="async"></a><figcaption><b>While you read.</b> The hand wanders over the page.</figcaption></figure>
-    <figure><a href="media/page-scroll.gif" target="_blank" rel="noopener"><img src="media/page-scroll.gif" alt="The page scrolls and the pointer still lands on the button" loading="lazy" decoding="async"></a><figcaption><b>The page scrolls.</b> And the pointer still lands on the button.</figcaption></figure>
-    <figure><a href="media/mouse-rates.gif" target="_blank" rel="noopener"><img src="media/mouse-rates.gif" alt="One move from a mouse with 60, 125, 500 and 1000 reports a second" loading="lazy" decoding="async"></a><figcaption><b>Any mouse.</b> From 60 to 1000 reports a second.</figcaption></figure>
-    <figure><a href="media/screen.gif" target="_blank" rel="noopener"><img src="media/screen.gif" alt="Without a screen size some moves run past the edge, with one every move stays on it" loading="lazy" decoding="async"></a><figcaption><b>It stays on the screen.</b> Without and with the size of the screen.</figcaption></figure>
-    <figure><a href="media/shake.gif" target="_blank" rel="noopener"><img src="media/shake.gif" alt="A steady hand, a mild tremor and a strong tremor" loading="lazy" decoding="async"></a><figcaption><b>A hand that shakes.</b> To test your page for everyone.</figcaption></figure>
+<section class="part" id="how">
+  <h2>How it works</h2>
+  <div class="split" style="margin-top:26px">
+    <ol class="steps">
+      <li><b>Real people moved a mouse.</b><span>Their moves, clicks, keys and swipes were recorded.</span></li>
+      <li><b>You give a start and a target.</b><span>The engine takes a whole recording that fits. It draws no line and no curve of its own.</span></li>
+      <li><b>You get a new path.</b><span>A very small bend makes sure that no two are the same. You receive points with times.</span></li>
+    </ol>
+    <figure><a href="media/hero.gif" target="_blank" rel="noopener"><img src="media/hero.gif" width="1600" height="800" alt="Five lines of code; the pointer clicks a field, types a name, drags a slider and clicks Send" loading="lazy" decoding="async"></a><figcaption><b>Five lines of code.</b> Click a field, type a name, drag a slider, send.</figcaption></figure>
   </div>
-  <figure class="wide last"><a href="media/million.gif" target="_blank" rel="noopener"><img src="media/million.gif" alt="1, 10, 100 and so on up to 1,000,000 different paths" loading="lazy" decoding="async"></a><figcaption><b>One million paths.</b> One start, one end, and every call draws a new path.</figcaption></figure>
-  <h2>Keys, fingers and a pen</h2>
-  <div class="galleryGrid">
-    <figure><a href="media/hero.gif" target="_blank" rel="noopener"><img src="media/hero.gif" alt="Five lines of code; the pointer clicks a field, types a name, drags a slider and clicks Send" loading="lazy" decoding="async"></a><figcaption><b>Five lines of code.</b> Click a field, type a name, drag a slider, send.</figcaption></figure>
-    <figure><a href="media/typing.gif" target="_blank" rel="noopener"><img src="media/typing.gif" alt="A sentence typed with real key times" loading="lazy" decoding="async"></a><figcaption><b>Typing.</b> Real key times, and typos that get fixed.</figcaption></figure>
-    <figure><a href="media/touch.gif" target="_blank" rel="noopener"><img src="media/touch.gif" alt="A swipe, a tap and a pinch on a phone, and a pen stroke" loading="lazy" decoding="async"></a><figcaption><b>Touch and pen.</b> Real swipes and taps, and a pen with pressure.</figcaption></figure>
-  </div>
-</div>
+  <p class="note">One engine in four languages: Python, JavaScript, Rust and Go. The same seed gives the same path in all four. The engine is in a private repository; this page is the public demo.</p>
+</section>
 
-<footer>Mouse Path live demo</footer>
+<section class="part" id="tests">
+  <h2>How we tested it</h2>
+  <p class="lead">A trained checker sees moves of real people and moves of Mouse Path. It has to say which ones are real.</p>
+
+  <div class="nums">
+    <div><b>70 of 100</b><span>times the checker finds Mouse Path. Another real person: 71. A pure guess: 50.</span></div>
+    <div><b>100 of 100</b><span>times it finds each of the eight other tools and formulas.</span></div>
+    <div><b>16,000,000</b><span>calls in four languages, and every path was different.</span></div>
+    <div><b>0</b><span>of them left the screen, were a ruler line or a curve from a formula.</span></div>
+  </div>
+
+  <h3>Mouse Path next to a real person</h3>
+  <div class="tableBox"><table>
+    <tr><th>What the checker sees</th><th class="n"><i class="dotM"></i>Mouse Path</th><th class="n"><i class="dotP"></i>Real person</th><th class="res">Result</th></tr>
+    <tr><td>Moves on a desktop</td><td class="n">0.73</td><td class="n">0.77</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Moves in a web page</td><td class="n">0.69</td><td class="n">0.70</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Only the shape of a path</td><td class="n">0.65</td><td class="n">0.64</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Only the times</td><td class="n">0.75</td><td class="n">0.75</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Finger taps</td><td class="n">0.54</td><td class="n">0.55</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Long presses</td><td class="n">0.56</td><td class="n">0.57</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Finger swipes</td><td class="n">0.57</td><td class="n">0.55</td><td class="r"><span>as good</span></td></tr>
+    <tr><td>Typing</td><td class="n">0.71</td><td class="n">0.68</td><td class="r near"><span>very close</span></td></tr>
+    <tr><td>Pen strokes <span class="wideOnly">(only 71 recordings, so less sure)</span></td><td class="n">0.67</td><td class="n">0.64</td><td class="r near"><span>very close</span></td></tr>
+  </table></div>
+  <p class="note">0.50 means the checker cannot tell. 1.00 means it is always right. A lower number is better, and the goal is the number of another real person. ✓ as good: a gap of 0.02 or less. ≈ very close: a gap of 0.03.</p>
+
+  <h3>The same in pictures</h3>
+  <div class="pics">
+    <figure><a href="media/tools.png" target="_blank" rel="noopener"><img src="media/tools.png" width="1600" height="874" alt="How often a trained checker finds each tool" loading="lazy" decoding="async"></a><figcaption><b>Next to other tools.</b> Blue is Mouse Path, green is a real person, orange is another tool.</figcaption></figure>
+    <figure><a href="media/scores.png" target="_blank" rel="noopener"><img src="media/scores.png" width="1600" height="1150" alt="Scores of a trained checker for Mouse Path, another real person and formula paths" loading="lazy" decoding="async"></a><figcaption><b>How easy to tell apart.</b> Blue and green lie close together. Formulas are far off.</figcaption></figure>
+    <figure><a href="media/like-people.png" target="_blank" rel="noopener"><img src="media/like-people.png" width="1600" height="1130" alt="Speed, time, bow, way and landing of real people and of Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>The same numbers.</b> Speed, time and way of real people (green) and Mouse Path (blue).</figcaption></figure>
+    <figure><a href="media/languages.png" target="_blank" rel="noopener"><img src="media/languages.png" width="1600" height="1180" alt="A million paths of each language, drawn on top of each other" loading="lazy" decoding="async"></a><figcaption><b>A million in each language.</b> All four draw the same cloud.</figcaption></figure>
+  </div>
+
+  <h3>More checks</h3>
+  <div class="tableBox"><table>
+    <tr><td>Odd one out</td><td>The checker marks 11 % of our moves as odd. For real people it is 10 to 15 %, for other tools 39 to 100 %.</td></tr>
+    <tr><td>Clicks, drags and the wheel</td><td>Nearer to a person than two people are to each other.</td></tr>
+    <tr><td>Four languages</td><td>12,000 random calls gave the same answer in Python, JavaScript, Rust and Go.</td></tr>
+    <tr><td>Test suites</td><td>Python 2,156, JavaScript 371, Rust 192 and the Go tests: all pass.</td></tr>
+  </table></div>
+  <p class="note">All checkers are open tools (scikit-learn, PyTorch, SciPy, Playwright) and ran on one PC. No closed checking service and no live website was used. The people in the tests are not in the engine.</p>
+</section>
+</main>
+
+<footer>
+  <span>Mouse Path live demo</span>
+  <span>The server is free and sleeps when nobody uses it. The first answer can take a minute.</span>
+</footer>
+
+<dialog id="big"><img id="bigImg" alt=""><div class="bar2"><span id="bigText"></span><button id="bigClose">Close</button></div></dialog>
 
 <script>
   function isSingleChar(k) { return typeof k === "string" && Array.from(k).length === 1; }
@@ -1146,11 +759,12 @@
   var $ = function(id) { return document.getElementById(id); };
   var cv = $("cv");
   var ctx = cv.getContext("2d");
-  var W = cv.width, H = cv.height;
+  var W = 900, H = 520;   // the measures of the picture; it is drawn with twice as many points, so it is sharp
+  ctx.scale(cv.width / W, cv.height / H);
 
   var mode = "gen";
   var startPt = [130, 390], endPt = [760, 140], pickStep = 0;
-  var genEvents = [], genInfo = null;
+  var genEvents = [], genMoves = [], genInfo = null;
   var drawPts = [], drawTimes = [], drawing = false, drawT0 = 0;
   var typeData = null;
   var scrollData = null;
@@ -1181,8 +795,10 @@
 
   // Lock Seed brings the same run again, on purpose: the line under the picture says so.
   function sayLocked(lockId, what) {
-    if ($(lockId).checked) $("hint").textContent += " Lock Seed is on, so the same " + what + " comes again. Take the tick off for a new one each time.";
+    if ($(lockId).checked) $("hint").textContent += " Lock Seed is on: the same " + what + " comes again. Take the tick off for a new one.";
   }
+
+  function secs(ms) { return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(2) + " s"; }
 
   function stopAnim() {
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -1209,13 +825,7 @@
 
   function speedColor(t) {
     t = Math.max(0, Math.min(1, t));
-    var stops = [
-      [59, 130, 246],
-      [34, 211, 238],
-      [52, 211, 153],
-      [251, 191, 36],
-      [251, 113, 133]
-    ];
+    var stops = [[47, 111, 201], [88, 166, 255], [214, 234, 255]];   // slow: dark blue, fast: light
     var scaled = t * (stops.length - 1);
     var i = Math.min(stops.length - 2, Math.floor(scaled));
     var f = scaled - i;
@@ -1226,51 +836,45 @@
   }
 
   function drawGrid() {
-    ctx.fillStyle = "#090e1a";
+    ctx.fillStyle = "#0c1015";
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(148,163,184,0.08)";
-    ctx.lineWidth = 1;
-    for (var x = 60; x < W; x += 60) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (var y = 60; y < H; y += 60) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
   }
+
+  function px(n) { return n * W / (cv.clientWidth || W); }
 
   function drawMarker(x, y, label, col) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(9,14,26,0.85)"; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, px(9), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(12,16,21,0.85)"; ctx.fill();
+    ctx.lineWidth = px(2.2); ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, px(3), 0, Math.PI * 2);
     ctx.fillStyle = col; ctx.fill();
-    ctx.font = "700 12px system-ui, sans-serif";
-    ctx.fillStyle = col;
-    ctx.fillText(label, x + 14, y + 4);
+    ctx.font = "700 " + px(12) + "px system-ui, sans-serif";
+    var half = ctx.measureText(label).width / 2 + px(4);
+    ctx.textAlign = "center";
+    ctx.fillText(label, Math.max(half, Math.min(W - half, x)), (label === "START" ? y < H - px(34) : y < px(34)) ? y + px(28) : y - px(18));
     ctx.restore();
   }
 
   function drawPointer(x, y, col) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(34,211,238,0.18)"; ctx.fill();
     ctx.translate(x, y);
+    ctx.scale(px(1), px(1));
     ctx.beginPath();
     ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.lineTo(5, 13); ctx.lineTo(9, 21);
     ctx.lineTo(12, 19); ctx.lineTo(8, 12); ctx.lineTo(14, 12); ctx.closePath();
-    ctx.fillStyle = col || "#f8fafc"; ctx.fill();
-    ctx.lineWidth = 1.6; ctx.strokeStyle = "#090e1a"; ctx.stroke();
+    ctx.fillStyle = col || "#e6edf3"; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = "#0c1015"; ctx.stroke();
     ctx.restore();
   }
 
   function drawRipple(x, y, p, col) {
-    var r = 8 + p * 26;
+    var r = px(7 + p * 22);
     ctx.save();
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.strokeStyle = col;
     ctx.globalAlpha = Math.max(0, 1 - p);
-    ctx.lineWidth = 3;
+    ctx.lineWidth = px(2.6);
     ctx.stroke();
     ctx.restore();
   }
@@ -1327,14 +931,37 @@
       ctx.beginPath();
       softStep(mvs, i);
       ctx.strokeStyle = speedColor(normV[i]);
-      ctx.lineWidth = isDrag ? 4.2 : 3.2;
+      ctx.lineWidth = px(isDrag ? 3.6 : 2.8);
       ctx.stroke();
     }
   }
 
+  var pastPaths = [], pastPlace = "", pathsShown = 0, PAST_MAX = 12;
+  function keepPath(mvs) {
+    var place = startPt.concat(endPt).map(Math.round).join(",");
+    if (place !== pastPlace) { pastPaths = []; pathsShown = 0; pastPlace = place; }
+    var what = JSON.stringify(mvs.map(function(m) { return [m.x, m.y, m.t]; }));
+    if (pastPaths.some(function(p) { return p.what === what; })) return;   // Lock Seed: the same one again
+    pathsShown++;
+    pastPaths.push({ what: what, mvs: mvs });
+    if (pastPaths.length > PAST_MAX + 1) pastPaths.shift();
+  }
+  function drawPast(now) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(88,166,255,0.20)";
+    ctx.lineWidth = px(1.4);
+    pastPaths.forEach(function(p) {
+      if (p.mvs === now || p.mvs.length < 2) return;
+      ctx.beginPath();
+      for (var k = 1; k < p.mvs.length; k++) softStep(p.mvs, k);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   function playGen() {
     stopAnim();
-    var mvs = movesFrom(genEvents);
+    var mvs = genMoves;
     var clicks = genEvents.filter(function(e) { return e.type === "down" || e.type === "up"; });
     var isDrag = $("action").value === "drag";
     var isHover = $("action").value === "hover";
@@ -1344,8 +971,9 @@
     function frame(now) {
       var elapsed = now - tStart;
       drawGrid();
-      drawMarker(startPt[0], startPt[1], "START", "#34d399");
-      drawMarker(endPt[0], endPt[1], "TARGET", "#fbbf24");
+      drawPast(mvs);
+      drawMarker(startPt[0], startPt[1], "START", "#26b596");
+      drawMarker(endPt[0], endPt[1], "TARGET", "#e3b341");
 
       var idx = 0;
       for (var i = 0; i < mvs.length; i++) {
@@ -1356,7 +984,7 @@
         var cur = mvs[idx];
         if (isDrag) {
           ctx.save();
-          ctx.strokeStyle = "rgba(251,191,36,0.5)";
+          ctx.strokeStyle = "rgba(227,179,65,0.5)";
           ctx.setLineDash([6, 4]);
           ctx.lineWidth = 1.6;
           ctx.strokeRect(
@@ -1369,13 +997,13 @@
         }
         if (isHover && cur.phase === "hover") {
           var pulse = (elapsed % 500) / 500;
-          drawRipple(cur.x, cur.y, pulse, "#a78bfa");
+          drawRipple(cur.x, cur.y, pulse, "#9aa7b4");
         }
         for (var j = 0; j < clicks.length; j++) {
           var c = clicks[j];
           var age = elapsed - c.t;
           if (age >= 0 && age <= 380) {
-            var col = c.button === "right" ? "#fbbf24" : "#22d3ee";
+            var col = c.button === "right" ? "#e3b341" : "#58a6ff";
             drawRipple(c.x != null ? c.x : cur.x, c.y != null ? c.y : cur.y, age / 380, col);
           }
         }
@@ -1435,11 +1063,13 @@
     if (shownShapes.length > 200) shownShapes.shift();
   }
 
+  function isSaved(data) { return /^saved/.test((data.info && data.info.source) || ""); }
+
   // Every run takes a new seed, or the locked one.
   async function runGen() {
     var my = newRun("gen");
     var fixed = $("lockSeed").checked;
-    $("hint").textContent = "Generating path...";
+    $("hint").textContent = "Asking for a new path...";
     var body = {
       action: $("action").value,
       sx: Math.round(startPt[0]),
@@ -1468,7 +1098,7 @@
         if (!r.ok && best) break;      // an earlier try of this run can be shown
         if (!r.ok) throw new Error(data.error || "Request failed");
         if (fixed) break;
-        var got = { data: data, seed: body.seed, saved: data.info && data.info.source ? savedGen : null, isNew: newness(shapeOf(data.events)) };
+        var got = { data: data, seed: body.seed, saved: isSaved(data) ? savedGen : null, isNew: newness(shapeOf(data.events)) };
         var good = insidePicture(data.events);
         if (!good) got.isNew -= 10;
         if (best && best.isNew >= got.isNew) others.push(got);
@@ -1486,7 +1116,8 @@
       genEvents = data.events || [];
       genInfo = data.info || {};
       keepShape(shapeOf(genEvents));
-      var mvs = movesFrom(genEvents);
+      var mvs = genMoves = movesFrom(genEvents);
+      keepPath(mvs);
       var dur = genEvents.length ? Math.round(genEvents[genEvents.length - 1].t) : 0;
       var dist = Math.round(distOf(mvs));
 
@@ -1498,24 +1129,24 @@
           body: JSON.stringify({ events: mvs })
         });
         var sd = await sr.json();
-        if (isOld("gen", my)) { if (mode !== "gen") genEvents = []; return; }
+        if (isOld("gen", my)) { if (mode !== "gen") genEvents = genMoves = []; return; }
         if (sr.ok && typeof sd.score === "number") {
           scoreStr = (sd.score * 100).toFixed(1) + "%";
           labelStr = sd.label || "-";
-          scoreCol = sd.score >= 0.7 ? "var(--emerald)" : (sd.score >= 0.4 ? "var(--amber)" : "var(--rose)");
+          scoreCol = sd.score >= 0.7 ? "var(--good)" : (sd.score >= 0.4 ? "var(--mid)" : "var(--bad)");
           data.score_preview = sd;
         }
       }
 
       setStats(
-        ["Points", "Duration", "Distance", "Realism score", "Label"],
-        [String(mvs.length), dur + " ms", dist + " px", scoreStr, labelStr],
-        ["var(--cyan)", "var(--text)", "var(--text)", scoreCol, scoreCol]
+        ["Time", "Points", "Length", "Human score", "Looks"],
+        [secs(dur), String(mvs.length), dist + " px", scoreStr, labelStr],
+        [null, null, null, scoreCol, scoreCol]
       );
       showJson("POST /api/generate", body, data);
-      $("hint").textContent = mvs.length ? "Tap two points on the canvas to change Start and Target, then press Generate Path."
-        : genEvents.length ? "This person uses only the keyboard, so no pointer moves. Press Raw JSON to see the keys."
-        : "This person uses only the keyboard, so no pointer moves. Choose Click or Drag to get the keys.";
+      $("hint").textContent = mvs.length ? (pathsShown > 1 ? "Path " + pathsShown + ". The faint lines are the ones before it." : "Press New path again and compare.")
+        : genEvents.length ? "This person uses only the keyboard, so no pointer moves. Press See the data for the keys."
+        : "This person uses only the keyboard, so no pointer moves. Choose click or drag to get the keys.";
       sayLocked("lockSeed", "path");
       playGen();
     } catch (e) {
@@ -1526,20 +1157,29 @@
 
   function renderDrawCanvas() {
     drawGrid();
+    if (drawPts.length < 2) {
+      ctx.save();
+      ctx.fillStyle = "#7d8a97";
+      ctx.font = "600 " + px(18) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Draw one line here", W / 2, H / 2);
+      ctx.restore();
+    }
     if (drawPts.length > 1) {
       var mvs = drawPts.map(function(p, i) { return { x: p[0], y: p[1], t: drawTimes[i] }; });
       drawTrail(mvs, mvs.length - 1, false);
-      drawMarker(drawPts[0][0], drawPts[0][1], "START", "#34d399");
-      drawMarker(drawPts[drawPts.length - 1][0], drawPts[drawPts.length - 1][1], "END", "#fbbf24");
+      drawMarker(drawPts[0][0], drawPts[0][1], "START", "#26b596");
+      drawMarker(drawPts[drawPts.length - 1][0], drawPts[drawPts.length - 1][1], "END", "#e3b341");
     }
   }
 
   async function runScore() {
+    var my = newRun("draw");
     if (drawPts.length < 4) {
-      $("hint").innerHTML = '<span class="err">Draw a longer path on the canvas first.</span>';
+      $("hint").innerHTML = '<span class="err">Draw a longer line in the picture first.</span>';
       return;
     }
-    $("hint").textContent = "Scoring your drawn path...";
+    $("hint").textContent = "Asking the checker...";
     var body = { points: drawPts, times: drawTimes };
     try {
       var r = await fetch("/api/score", {
@@ -1548,20 +1188,22 @@
         body: JSON.stringify(body)
       });
       var data = await r.json();
+      if (isOld("draw", my)) return;
       if (!r.ok) throw new Error(data.error || "Score failed");
       var mvs = drawPts.map(function(p, i) { return { x: p[0], y: p[1], t: drawTimes[i] }; });
       var dur = Math.round(drawTimes[drawTimes.length - 1] || 0);
       var dist = Math.round(distOf(mvs));
       var sc = typeof data.score === "number" ? (data.score * 100).toFixed(1) + "%" : "-";
-      var col = data.score >= 0.7 ? "var(--emerald)" : (data.score >= 0.4 ? "var(--amber)" : "var(--rose)");
+      var col = data.score >= 0.7 ? "var(--good)" : (data.score >= 0.4 ? "var(--mid)" : "var(--bad)");
       setStats(
-        ["Points", "Duration", "Distance", "Realism score", "Label"],
-        [String(drawPts.length), dur + " ms", dist + " px", sc, data.label || "-"],
-        ["var(--cyan)", "var(--text)", "var(--text)", col, col]
+        ["Time", "Points", "Length", "Human score", "Looks"],
+        [secs(dur), String(drawPts.length), dist + " px", sc, data.label || "-"],
+        [null, null, null, col, col]
       );
       showJson("POST /api/score", body, data);
-      $("hint").textContent = "Draw another path anytime and press Score Path.";
+      $("hint").textContent = "That is your line. Draw the next one right over it.";
     } catch (e) {
+      if (isOld("draw", my)) return;
       $("hint").innerHTML = '<span class="err">' + e.message + '</span>';
     }
   }
@@ -1582,7 +1224,8 @@
     var t0 = performance.now();
     $("typeOut").textContent = "";
     $("typeScreen").classList.remove("done", "flashBad");
-    $("typeKeyBadge").textContent = "typing...";
+    $("typeKeyBadge").textContent = "typing";
+    $("typeStatus").textContent = "Typing...";
     $("typeKeyBadge").className = "badge cyan";
 
     function frame(now) {
@@ -1618,7 +1261,7 @@
         $("typeScreen").classList.add("done");
         $("typeKeyBadge").textContent = "done";
         $("typeKeyBadge").className = "badge emerald";
-        $("typeStatus").textContent = "Finished " + downs.length + " key presses in " + Math.round(dur) + " ms.";
+        $("typeStatus").textContent = downs.length + " keys in " + secs(dur) + ".";
       }
     }
     rafId = requestAnimationFrame(frame);
@@ -1633,7 +1276,7 @@
       typos: $("typeTypos").value === "true",
       seed: nextSeed("typeSeed", "lockTypeSeed")
     };
-    $("typeStatus").textContent = "Generating real typing timing...";
+    $("typeStatus").textContent = "Asking for the key times...";
     try {
       var r = await fetch("/api/type", {
         method: "POST",
@@ -1648,9 +1291,9 @@
       var dur = Math.round(info.duration_ms || 0);
       var estWpm = dur > 0 ? Math.round((text.length / 5) / (dur / 60000)) : 0;
       setStats(
-        ["Keys", "Duration", "Effective WPM", "Backspaces", "Seed"],
-        [String(info.n_keys || 0), dur + " ms", estWpm + " WPM", String(info.backspaces || 0), String(info.seed || body.seed)],
-        ["var(--cyan)", "var(--text)", "var(--emerald)", info.backspaces ? "var(--rose)" : "var(--text)", "var(--text)"]
+        ["Time", "Keys", "Words a minute", "Typos fixed", "Seed"],
+        [secs(dur), String(info.n_keys || 0), String(estWpm), String(info.backspaces || 0), String(info.seed || body.seed)],
+        []
       );
       showJson("POST /api/type", body, data);
       playTyping();
@@ -1678,7 +1321,7 @@
     var chips = bursts.map(function(b) {
       var el = document.createElement("div");
       el.className = "bChip";
-      el.textContent = "Burst " + b.burst + ": " + b.ticks + " ticks" + (b.read_ms ? " + " + Math.round(b.read_ms) + "ms read" : "");
+      el.textContent = "Turn " + b.burst + ": " + b.ticks + " clicks" + (b.read_ms ? ", then " + secs(b.read_ms) + " to read" : "");
       strip.appendChild(el);
       return el;
     });
@@ -1695,7 +1338,7 @@
       inner.style.transform = "translateY(" + (-y) + "px)";
       var trackH = box.clientHeight - 20 - 52;
       thumb.style.transform = "translateY(" + (frac * trackH) + "px)";
-      $("scrollPosLabel").textContent = "Position: " + Math.round(frac * 100) + "%";
+      $("scrollPosLabel").textContent = Math.round(frac * 100) + " %";
     }
     applyPos(down ? 0 : 1);
 
@@ -1728,14 +1371,14 @@
       }
       if (inPause) {
         var rem = Math.max(0, Math.round(pauseEndT - elapsed));
-        $("scrollStatus").textContent = "Reading pause (" + rem + " ms left)";
+        $("scrollStatus").textContent = "Reading, " + secs(rem) + " left";
         $("scrollStatus").className = "badge amber";
       }
       if (elapsed <= dur + 120) {
         rafId = requestAnimationFrame(frame);
       } else {
         chips.forEach(function(c) { c.className = "bChip done"; });
-        $("scrollStatus").textContent = "Finished scrolling";
+        $("scrollStatus").textContent = "done";
         $("scrollStatus").className = "badge emerald";
       }
     }
@@ -1751,7 +1394,7 @@
       read_pause: $("scrollPause").value,
       seed: nextSeed("scrollSeed", "lockScrollSeed")
     };
-    $("scrollStatus").textContent = "Generating scroll bursts...";
+    $("scrollStatus").textContent = "Asking for the wheel times...";
     try {
       var r = await fetch("/api/scroll", {
         method: "POST",
@@ -1764,15 +1407,15 @@
       scrollData = data;
       var info = data.info || {};
       setStats(
-        ["Wheel Ticks", "Bursts", "Duration", "Reading Time", "Direction"],
+        ["Time", "Clicks of the wheel", "Turns", "Time to read", "Direction"],
         [
+          secs(info.duration_ms || 0),
           String(info.total_ticks || 0),
           String(info.bursts || 0),
-          Math.round(info.duration_ms || 0) + " ms",
-          Math.round(info.reading_ms || 0) + " ms",
+          secs(info.reading_ms || 0),
           info.direction || "down"
         ],
-        ["var(--cyan)", "var(--text)", "var(--text)", "var(--amber)", "var(--emerald)"]
+        []
       );
       showJson("POST /api/scroll", body, data);
       playScroll();
@@ -1786,66 +1429,66 @@
   function drawSessionForm(typedText, inputFocused, scrollOffset, submitted) {
     drawGrid();
     ctx.save();
-    ctx.fillStyle = "#111827";
-    ctx.strokeStyle = "#293855";
+    ctx.fillStyle = "#141920";
+    ctx.strokeStyle = "#2a323d";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(90, 48, 720, 430, 14);
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = "#e6edf3";
     ctx.font = "700 18px system-ui, sans-serif";
-    ctx.fillText("Interactive Form Workflow", 122, 86);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("A small form", 122, 86);
+    ctx.fillStyle = "#9aa7b4";
     ctx.font = "13px system-ui, sans-serif";
-    ctx.fillText("Real pointer motion + click + typing + scroll + submit", 122, 106);
+    ctx.fillText("Everything here is done by Mouse Path.", 122, 106);
 
-    ctx.fillStyle = "#090e1a";
-    ctx.strokeStyle = inputFocused ? "#22d3ee" : "#334155";
+    ctx.fillStyle = "#0c1015";
+    ctx.strokeStyle = inputFocused ? "#58a6ff" : "#3a4552";
     ctx.lineWidth = inputFocused ? 2.5 : 1.5;
     ctx.beginPath();
     ctx.roundRect(122, 118, 520, 42, 8);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = typedText ? "#f8fafc" : "#64748b";
+    ctx.fillStyle = typedText ? "#e6edf3" : "#7d8a97";
     ctx.font = "16px ui-monospace, Menlo, Consolas, monospace";
-    ctx.fillText(typedText || "Click and type here...", 136, 145);
+    ctx.fillText(typedText || "Name", 136, 145);
 
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(122, 180, 656, 200, 10);
-    ctx.fillStyle = "#0d1424";
+    ctx.fillStyle = "#10151b";
     ctx.fill();
-    ctx.strokeStyle = "#293855";
+    ctx.strokeStyle = "#2a323d";
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.clip();
 
     var lines = [
-      "Preview Section 1 — Natural curved pointer path to input box.",
-      "Preview Section 2 — Realistic click dwell before typing starts.",
-      "Preview Section 3 — Variable key-gap typing rhythm with fixes.",
-      "Preview Section 4 — Smooth wheel burst scrolling through content.",
-      "Preview Section 5 — Natural reading pause before moving down.",
-      "Preview Section 6 — Final curved move and click on Submit.",
-      "Preview Section 7 — Every step uses real Mouse Path output."
+      "Read this before you send the form.",
+      "The pointer came here after the last key.",
+      "The wheel turns a few times, then it stops.",
+      "While it stands still, the eyes read.",
+      "Then the hand goes on to the button.",
+      "It slows down before it lands.",
+      "And it presses for a moment, not for zero time."
     ];
     ctx.font = "14px system-ui, sans-serif";
     for (var i = 0; i < lines.length; i++) {
       var y = 212 + i * 38 - scrollOffset;
-      ctx.fillStyle = i % 2 === 0 ? "#182235" : "#131c2e";
+      ctx.fillStyle = i % 2 === 0 ? "#1b222b" : "#171d25";
       ctx.beginPath(); ctx.roundRect(138, y - 18, 610, 28, 6); ctx.fill();
-      ctx.fillStyle = "#dbeafe";
+      ctx.fillStyle = "#c3ced9";
       ctx.fillText(lines[i], 150, y);
     }
     ctx.restore();
 
-    ctx.fillStyle = submitted ? "#34d399" : "#22d3ee";
+    ctx.fillStyle = submitted ? "#26b596" : "#58a6ff";
     ctx.beginPath();
     ctx.roundRect(665, 412, 130, 46, 10);
     ctx.fill();
-    ctx.fillStyle = "#061822";
+    ctx.fillStyle = "#0b0f14";
     ctx.font = "700 15px system-ui, sans-serif";
-    ctx.fillText(submitted ? "Submitted!" : "Submit", submitted ? 690 : 704, 440);
+    ctx.fillText(submitted ? "Sent" : "Send", submitted ? 713 : 712, 440);
     ctx.restore();
   }
 
@@ -1884,7 +1527,7 @@
           trail.push(ev);
         } else if (ev.type === "down" && ev.step === "click_input") {
           focused = true;
-          ripples.push({ x: ev.x != null ? ev.x : ptrX, y: ev.y != null ? ev.y : ptrY, age: elapsed - ev.t, col: "#22d3ee" });
+          ripples.push({ x: ev.x != null ? ev.x : ptrX, y: ev.y != null ? ev.y : ptrY, age: elapsed - ev.t, col: "#58a6ff" });
         } else if (ev.type === "down" && ev.step === "type_text" && !ev.repeat) {
           if (ev.key === "Backspace") typed = popChar(typed);
           else if (isSingleChar(ev.key)) typed += ev.key;
@@ -1892,7 +1535,7 @@
           scrollPx = Math.min(95, scrollPx + 14);
         } else if (ev.type === "down" && ev.step === "submit") {
           submitted = true;
-          ripples.push({ x: ev.x != null ? ev.x : ptrX, y: ev.y != null ? ev.y : ptrY, age: elapsed - ev.t, col: "#34d399" });
+          ripples.push({ x: ev.x != null ? ev.x : ptrX, y: ev.y != null ? ev.y : ptrY, age: elapsed - ev.t, col: "#26b596" });
         }
       }
 
@@ -1944,7 +1587,7 @@
       seed: nextSeed("sessSeed", "lockSessSeed")
     };
     if ($("sessPersona").value) body.persona = Number($("sessPersona").value);
-    $("hint").textContent = "Generating 6-step real session...";
+    $("hint").textContent = "Asking for a new run...";
     try {
       var r, data;
       for (var tries = 0; ; tries++) {
@@ -1963,18 +1606,18 @@
       sessData = data;
       var info = data.info || {};
       setStats(
-        ["Steps", "Events", "Duration", "Backspaces", "Seed"],
+        ["Time", "Steps", "Events", "Typos fixed", "Seed"],
         [
+          secs(info.duration_ms || 0),
           String(info.n_steps || 6),
           String(info.n_events || 0),
-          Math.round(info.duration_ms || 0) + " ms",
           String(info.backspaces || 0),
           String(info.seed || body.seed)
         ],
-        ["var(--emerald)", "var(--cyan)", "var(--text)", info.backspaces ? "var(--rose)" : "var(--text)", "var(--text)"]
+        []
       );
       showJson("POST /api/session", body, data);
-      $("hint").textContent = "Watching full 6-step session: move, click, type, scroll, and submit.";
+      $("hint").textContent = "Move, click, type, scroll, read and send: all in one run.";
       sayLocked("lockSessSeed", "session");
       playSession();
     } catch (e) {
@@ -1987,7 +1630,7 @@
   var jData = null, jDataPromise = null;
   var jRun = null; // { stream, entries, preset, hz, idle, click, seed, source }
 
-  // The stamp of the two saved data files (build_public_demo.py --stamp writes it, --check tests it).
+  // The stamp of the two saved data files: a new one makes the browser load them again.
   // It is part of their address: a browser that still holds an older data file loads the new one.
   var DATA_STAMP = "87a1c63ecb1f";
   function loadJourneyData() {
@@ -2057,33 +1700,15 @@
     var p = run.preset, entries = run.entries, gaps = jGaps(entries, p);
     var hzTxt = run.hz === "default" ? "default clock" : run.hz + " Hz";
     var lines = [];
-    lines.push("Real Mouse Path output: journey(" + JSON.stringify(p.points) + ", pause_ms=" + (run.idle ? jData.meta.pause_idle_on_ms : jData.meta.pause_idle_off_ms) +
-      ", idle=" + (run.idle ? "True" : "False") + ", click=" + (run.click ? "True" : "False") + (run.hz === "default" ? "" : ", poll_hz=" + run.hz) +
-      ", seed=" + run.seed + ", start_ms=" + jData.meta.start_ms + ") then format_event_stream(events).");
-    var parts = [];
-    gaps.forEach(function(g) {
-      var a = entries[g.k - 1], b = entries[g.k];
-      parts.push("event " + a.i + " ends at (" + a.x + ", " + a.y + ") at " + a.t + " ms, then event " + b.i + " continues from (" + b.x + ", " + b.y + ") at " + b.t + " ms after a " + g.dt + " ms pause");
-    });
-    if (parts.length) lines.push("Carry-over across waypoints: " + parts.join("; ") + ".");
-    lines.push(entries.length + " events on one running clock, " + hzTxt + ". " +
-      (run.source === "live" ? "Made live by the demo service." : "Saved real output from the full Mouse Path (this demo plays saved real journeys for seeds " + p.seeds.join(", ") + ")."));
+    if (gaps.length) lines.push("After each rest the path goes on from the same point, on the same clock (outlined in the list).");
+    lines.push(entries.length + " events on one clock, " + hzTxt + ". " +
+      (run.source === "live" ? "Made live by the server." : "A saved real run."));
     $("streamNote").textContent = lines.join(" ");
   }
 
   function drawJourneyFrame(run, clock, upto) {
     var entries = run.entries, p = run.preset;
     drawGrid();
-    // faint full route through the waypoints
-    ctx.save();
-    ctx.setLineDash([5, 6]);
-    ctx.strokeStyle = "rgba(148,163,184,0.25)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    p.points.forEach(function(pt, i) { if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]); });
-    ctx.stroke();
-    ctx.restore();
-
     var moves = [];
     for (var k = 0; k <= upto && k < entries.length; k++) moves.push(entries[k]);
     if (moves.length > 1) {
@@ -2095,34 +1720,24 @@
       if (g.k - 1 > upto) return;
       var a = entries[g.k - 1];
       ctx.save();
-      ctx.strokeStyle = "#f59e0b";
+      ctx.strokeStyle = "#e3b341";
       ctx.lineWidth = 2;
-      ctx.strokeRect(a.x - 15, a.y - 15, 30, 30);
+      ctx.strokeRect(a.x - px(14), a.y - px(14), px(28), px(28));
       ctx.restore();
-      if (g.k <= upto) {
-        var b = entries[g.k];
-        if (b.x !== a.x || b.y !== a.y) {
-          ctx.save();
-          ctx.strokeStyle = "#fbbf24";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-          ctx.restore();
-        }
-      }
     });
     // click pulses
     for (var c = 0; c < entries.length && c <= upto; c++) {
       if (entries[c].code !== 2) continue;
       var age = clock - entries[c].t;
-      if (age >= 0 && age <= 420) drawRipple(entries[c].x, entries[c].y, age / 420, "#22d3ee");
+      if (age >= 0 && age <= 420) drawRipple(entries[c].x, entries[c].y, age / 420, "#58a6ff");
       ctx.save();
       ctx.beginPath(); ctx.arc(entries[c].x, entries[c].y, 6, 0, Math.PI * 2);
-      ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "#58a6ff"; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
     }
     p.points.forEach(function(pt, i) {
-      var col = i === 0 ? "#34d399" : (i === p.points.length - 1 ? "#fbbf24" : "#a78bfa");
-      drawMarker(pt[0], pt[1], p.labels[i] || ("P" + (i + 1)), col);
+      var col = i === 0 ? "#26b596" : (i === p.points.length - 1 ? "#e3b341" : "#9aa7b4");
+      drawMarker(pt[0], pt[1], String(p.labels[i] || "STOP " + (i + 1)).replace("WAYPOINT", "STOP"), col);
     });
     if (entries.length) {
       var cur = entries[Math.max(0, Math.min(upto, entries.length - 1))];
@@ -2136,7 +1751,7 @@
           ny = cur.y + (nxt.y - cur.y) * f;
         }
       }
-      drawPointer(nx, ny, cur.code === 2 ? "#fbbf24" : "#f8fafc");
+      drawPointer(nx, ny, cur.code === 2 ? "#e3b341" : "#e6edf3");
     }
   }
 
@@ -2173,13 +1788,13 @@
       for (var k = 0; k < entries.length; k++) { if (entries[k].t <= clock) upto = k; else break; }
       drawJourneyFrame(run, clock, upto);
       var shown = Math.min(clock, tEnd);
-      $("jClock").textContent = "clock " + Math.round(shown) + " ms";
-      $("jEvents").textContent = "event " + (upto + 1) + " / " + entries.length;
+      $("jClock").textContent = secs(shown);
+      $("jEvents").textContent = (upto + 1) + " / " + entries.length;
       var state = "moving";
       if (upto >= 0 && upto + 1 < entries.length && entries[upto + 1].t - entries[upto].t >= 200 && clock < entries[upto + 1].t) {
-        state = run.idle ? "pause + idle drift" : "pause";
+        state = "resting";
       } else if (upto >= 0 && (entries[upto].code === 2 || entries[upto].code === 3)) {
-        state = entries[upto].code === 2 ? "button down" : "button up";
+        state = entries[upto].code === 2 ? "press" : "let go";
       }
       if (clock > tEnd + 300) state = "done";
       $("jState").textContent = state;
@@ -2193,10 +1808,10 @@
     var entries = run.entries;
     var clicks = entries.filter(function(e) { return e.code === 2; }).length;
     var dur = entries.length ? entries[entries.length - 1].t - entries[0].t : 0;
-    setStats(["Events", "Duration", "Clock", "Polling", "Clicks"],
-      [String(entries.length), dur + " ms", entries.length ? entries[0].t + "–" + entries[entries.length - 1].t + " ms" : "-",
+    setStats(["Time", "Events", "Stops", "Mouse speed", "Clicks"],
+      [secs(dur), String(entries.length), String(run.preset.points.length),
        run.hz === "default" ? "default" : run.hz + " Hz", String(clicks)],
-      [null, null, "var(--cyan)", "var(--violet)", clicks ? "var(--amber)" : null]);
+      []);
   }
 
   async function tryLiveJourney(body) {
@@ -2223,7 +1838,7 @@
 
   async function runJourney(wantNew) {
     var my = newRun("journey");
-    $("hint").textContent = "Loading journey...";
+    $("hint").textContent = "Asking for a new journey...";
     try { await loadJourneyData(); } catch (e) { $("hint").innerHTML = '<span class="err">' + escHtml(e.message) + "</span>"; return; }
     if (mode !== "journey") return;
     var p = jPresetById($("jPreset").value);
@@ -2251,19 +1866,19 @@
     var entries = parseStream(stream);
     jRun = { stream: stream, entries: entries, preset: p, hz: hz, idle: idle, click: click, seed: seed, source: source };
     renderStream(entries, p);
-    $("jHz").textContent = hz === "default" ? "default clock" : hz + " Hz";
+    $("jHz").textContent = hz === "default" ? "default" : hz + " Hz";
     jNote(jRun);
     jStats(jRun);
     showJson(source === "live" ? "POST /api/journey" : "journey() + format_event_stream() (saved real output)", body, { stream: stream, events: entries.length });
     $("streamBox").classList.remove("hidden");
-    $("hint").textContent = p.desc + " Seed " + seed + ". Press Replay to watch again.";
+    $("hint").textContent = "Seed " + seed + (source === "saved" ? ", a saved run." : ".");
     sayLocked("lockJSeed", "journey");
     playJourney();
   }
 
   function copyStream(btn) {
     if (!jRun) return;
-    var done = function() { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy stream"; }, 1200); };
+    var done = function() { btn.textContent = "Copied"; setTimeout(function() { btn.textContent = "Copy"; }, 1200); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(jRun.stream).then(done, function() { fallbackCopy(jRun.stream); done(); });
     } else { fallbackCopy(jRun.stream); done(); }
@@ -2278,45 +1893,32 @@
 
   function setMode(m) {
     stopAnim();
-    if (m !== mode && $("savedNote")) $("savedNote").classList.add("hidden");
+    if (m !== mode && !waking) $("savedNote").classList.add("hidden");
     mode = m;
     var tabs = { gen: "tabGen", draw: "tabDraw", type: "tabType", scroll: "tabScroll", session: "tabSession", journey: "tabJourney", touch: "tabTouch", mcp: "tabMcp" };
-    Object.keys(tabs).forEach(function(k) { $(tabs[k]).classList.toggle("on", k === m); });
-
-    var useCanvas = (m === "gen" || m === "draw" || m === "session" || m === "journey" || m === "touch");
-    $("canvasStage").classList.toggle("hidden", !useCanvas);
-    $("typeStageWrap").classList.toggle("hidden", m !== "type");
-    $("scrollStageWrap").classList.toggle("hidden", m !== "scroll");
-    $("mcpStageWrap").classList.toggle("hidden", m !== "mcp");
-    $("mcpControls").classList.toggle("hidden", m !== "mcp");
-    $("mcpActions").classList.toggle("hidden", m !== "mcp");
-    $("minScoreHint").classList.toggle("hidden", m !== "gen");
-    $("speedLegend").classList.toggle("hidden", m === "session" || m === "journey");
-    $("jHud").classList.toggle("hidden", m !== "journey");
-    $("jLegend").classList.toggle("hidden", m !== "journey");
-    $("streamBox").classList.toggle("hidden", m !== "journey" || !jRun);
-    $("stepList").classList.toggle("hidden", m !== "session");
-
-    $("genControls").classList.toggle("hidden", m !== "gen");
-    $("typeControls").classList.toggle("hidden", m !== "type");
-    $("scrollControls").classList.toggle("hidden", m !== "scroll");
-    $("sessionControls").classList.toggle("hidden", m !== "session");
-    $("journeyControls").classList.toggle("hidden", m !== "journey");
-    $("touchControls").classList.toggle("hidden", m !== "touch");
-
-    $("genActions").classList.toggle("hidden", m !== "gen");
-    $("drawActions").classList.toggle("hidden", m !== "draw");
-    $("typeActions").classList.toggle("hidden", m !== "type");
-    $("scrollActions").classList.toggle("hidden", m !== "scroll");
-    $("sessionActions").classList.toggle("hidden", m !== "session");
-    $("journeyActions").classList.toggle("hidden", m !== "journey");
-    $("touchActions").classList.toggle("hidden", m !== "touch");
+    Object.keys(tabs).forEach(function(k) {
+      $(tabs[k]).classList.toggle("on", k === m);
+      $(tabs[k]).setAttribute("aria-pressed", String(k === m));
+    });
+    document.querySelectorAll("[data-tab]").forEach(function(el) { el.classList.toggle("hidden", el.getAttribute("data-tab") !== m); });
+    var show = function(id, on) { $(id).classList.toggle("hidden", !on); };
+    show("canvasStage", m !== "type" && m !== "scroll" && m !== "mcp");
+    $("canvasStage").className = $("canvasStage").className.replace(/^stage( gen| draw)?/, "stage" + (m === "gen" || m === "draw" ? " " + m : ""));
+    show("typeStageWrap", m === "type");
+    show("scrollStageWrap", m === "scroll");
+    show("mcpStageWrap", m === "mcp");
+    show("speedLegend", m === "gen" || m === "draw");
+    show("jHud", m === "journey");
+    show("jLegend", m === "journey");
+    show("streamBox", m === "journey" && !!jRun);
+    show("stepList", m === "session");
+    $("jsonBox").classList.remove("show");
 
     if (m === "gen") {
       if (genEvents.length) playGen(); else runGen();
     } else if (m === "draw") {
-      setStats(["Points", "Duration", "Distance", "Realism score", "Label"], ["-", "-", "-", "-", "-"]);
-      $("hint").textContent = "Draw a path in one stroke with your finger or mouse, then press Score Path.";
+      setStats(["Time", "Points", "Length", "Human score", "Looks"], ["-", "-", "-", "-", "-"]);
+      $("hint").textContent = "It can go anywhere in the picture.";
       renderDrawCanvas();
     } else if (m === "type") {
       if (!typeData) runTyping(); else playTyping();
@@ -2329,7 +1931,7 @@
     } else if (m === "touch") {
       if (touchEvents.length) playTouch(); else runTouch();
     } else if (m === "mcp") {
-      setStats(["MCP method", "HTTP status", "Tools / events", "Realism score", "Round trip"], ["-", "-", "-", "-", "-"]);
+      setStats(["Time", "Call", "Status", "Got", "Human score"], ["-", "-", "-", "-", "-"]);
       if (!$("mcpArgs").value) mcpFillArgs();
       mcpShowRequest();
     }
@@ -2340,17 +1942,22 @@
     return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];
   }
 
-  cv.addEventListener("pointerdown", function(e) {
+  cv.addEventListener("click", function(e) {
     if (mode === "gen") {
       var p = ptOf(e);
-      if (pickStep === 0) { startPt = p; pickStep = 1; $("hint").textContent = "Start set. Now tap the Target point."; }
+      if (pickStep === 0) { startPt = p; pickStep = 1; $("hint").textContent = "That is the start. Now click the target."; }
       else { endPt = p; pickStep = 0; runGen(); }
       drawGrid();
-      drawMarker(startPt[0], startPt[1], "START", "#34d399");
-      drawMarker(endPt[0], endPt[1], "TARGET", "#fbbf24");
-    } else if (mode === "draw") {
+      drawMarker(startPt[0], startPt[1], "START", "#26b596");
+      drawMarker(endPt[0], endPt[1], "TARGET", "#e3b341");
+    }
+  });
+
+  cv.addEventListener("pointerdown", function(e) {
+    if (mode === "draw") {
       cv.setPointerCapture(e.pointerId);
       drawing = true;
+      newRun("draw");
       drawPts = [ptOf(e)];
       drawT0 = performance.now();
       drawTimes = [0];
@@ -2366,12 +1973,13 @@
     }
   });
 
-  cv.addEventListener("pointerup", function() {
-    if (mode === "draw" && drawing) {
-      drawing = false;
-      $("hint").textContent = "Captured " + drawPts.length + " points. Press Score Path to evaluate.";
-    }
-  });
+  function endLine() {
+    if (mode !== "draw" || !drawing) return;
+    drawing = false;
+    runScore();
+  }
+  cv.addEventListener("pointerup", endLine);
+  cv.addEventListener("pointercancel", endLine);
 
   $("tabGen").onclick = function() { setMode("gen"); };
   $("tabDraw").onclick = function() { setMode("draw"); };
@@ -2385,11 +1993,21 @@
   $("btnGen").onclick = runGen;
   $("btnReplay").onclick = playGen;
   $("btnNewSeed").onclick = function() { if ($("lockSeed").checked) $("seed").value = nextSeed("seed", ""); runGen(); };
-  $("minScore").onchange = function() { runGen(); };
+  // a choice shows its result at once
+  ["action", "style", "persona", "accessibility", "minScore"].forEach(function(id) { $(id).onchange = runGen; });
+  ["typeSpeed", "typeTypos"].forEach(function(id) { $(id).onchange = runTyping; });
+  ["scrollDir", "scrollTicks", "scrollBursts", "scrollPause"].forEach(function(id) { $(id).onchange = runScroll; });
+  ["sessStyle", "sessPersona"].forEach(function(id) { $(id).onchange = runSession; });
+  // a seed you type is the one you want
+  [["seed", "lockSeed", runGen], ["typeSeed", "lockTypeSeed", runTyping], ["scrollSeed", "lockScrollSeed", runScroll], ["sessSeed", "lockSessSeed", runSession], ["touchSeed", "lockTouchSeed", runTouch]].forEach(function(s) {
+    $(s[0]).onchange = function() { $(s[1]).checked = true; s[2](); };
+  });
+  ["typeInput", "sessText"].forEach(function(id) {
+    $(id).onkeydown = function(e) { if (e.key === "Enter") (id === "typeInput" ? runTyping : runSession)(); };
+  });
   $("btnJson").onclick = toggleJson;
 
-  $("btnScore").onclick = runScore;
-  $("btnClear").onclick = function() { drawPts = []; drawTimes = []; renderDrawCanvas(); $("hint").textContent = "Canvas cleared. Draw a new path."; };
+  $("btnClear").onclick = function() { drawPts = []; drawTimes = []; renderDrawCanvas(); $("hint").textContent = "Draw a new line."; };
   $("btnJsonDraw").onclick = toggleJson;
 
   $("btnTypeRun").onclick = runTyping;
@@ -2411,9 +2029,8 @@
   $("btnJReplay").onclick = function() { if (jRun) playJourney(); else runJourney(false); };
   $("btnJSeed").onclick = function() { runJourney(true); };
   $("btnJCopy").onclick = function() { copyStream($("btnJCopy")); };
-  $("btnCopyStream").onclick = function() { copyStream($("btnCopyStream")); };
   $("btnJsonJourney").onclick = toggleJson;
-  ["jPreset", "jHzSel", "jIdle", "jClick"].forEach(function(id) {
+  ["jPreset", "jHzSel", "jIdle", "jIdleDrift", "jClick"].forEach(function(id) {
     $(id).onchange = function() {
       if (id === "jPreset" && jData) {
         var p = jPresetById($("jPreset").value);
@@ -2498,8 +2115,8 @@
   function savedAllShown(n) {
     var el = $("savedNote");
     if (!el) return;
-    el.textContent = "All " + n + " saved runs of this setting have been shown, so a saved run now comes again. " +
-      (LIVE_BASE ? "The live server makes a new one on every run. The page is trying to reach it again."
+    el.textContent = "You have seen all " + n + " saved runs of this choice, so one comes again. " +
+      (LIVE_BASE ? "The live server makes a new one every time; the page tries to reach it again."
                  : "The engine itself makes a new one on every call.");
     el.classList.remove("hidden");
   }
@@ -2983,6 +2600,7 @@
 
   window.fetch = function(url, opts) {
     var u = typeof url === "string" ? url : (url && url.url) || "";
+    if (waking && u.indexOf("/api/") === 0) return u.indexOf("/api/journey") === 0 ? Promise.resolve(jsonResponse({ error: "the server is waking up" }, 503)) : staticApi(u, opts);
     if (LIVE_BASE && u.indexOf("/api/") === 0) return liveApi(u, opts);
     if (STATIC && u.indexOf("/api/") >= 0) return staticApi(u, opts);
     if (!nativeFetch) return Promise.reject(new Error("fetch unavailable"));
@@ -2992,7 +2610,7 @@
   // ---- Live API server (optional) with saved-data fallback ----
   // Set LIVE_API_BASE to the Render address (for example "https://mouse-path-api.onrender.com")
   // once the free server is deployed. Empty: the page uses saved demo data on GitHub Pages.
-  // For testing, add ?api=https://... (or ?api=http://127.0.0.1:188xx) to the page address.
+  // For testing, add ?api=https://... to the page address.
   var LIVE_API_BASE = "https://mouse-path-api.onrender.com";
   var LIVE_BASE = "";
   var LIVE_OK = false;
@@ -3016,13 +2634,12 @@
     LIVE_OK = true;
     STATIC = false;
     setBadge("Live server", "ok");
-    if ($("savedNote")) $("savedNote").classList.add("hidden");
-    document.querySelectorAll(".tabs .tabTag").forEach(function(el) { el.textContent = "live server"; });
+    $("savedNote").classList.add("hidden");
   }
   function markSaved(reason) {
     LIVE_OK = false;
     markStatic();
-    setBadge("Saved demo data", "ok");
+    setBadge("Saved runs", "");
     if (reason) $("status").title = reason;
   }
 
@@ -3043,7 +2660,7 @@
     var ms = first ? LIVE_WAKE_TIMEOUT_MS : LIVE_TIMEOUT_MS;
     var wakeTimer = null;
     if (first) {
-      wakeTimer = setTimeout(function() { setBadge("Waking free server\u2026", ""); }, 1500);
+      wakeTimer = setTimeout(function() { setBadge("Waking the server", ""); }, 1500);
     }
     return fetchWithTimeout(LIVE_BASE + path, opts, ms).then(function(r) {
       if (wakeTimer) clearTimeout(wakeTimer);
@@ -3051,12 +2668,12 @@
       if (r.status === 429) {
         var ra = r.headers && r.headers.get("Retry-After");
         var secs = ra ? Math.max(1, parseInt(ra, 10) || 10) : 10;
-        setBadge("Rate limited (" + secs + "s)", "warn");
-        $("status").title = "Too many requests. Please wait " + secs + "s and try again.";
+        setBadge("Too many clicks, wait " + secs + " s", "");
+        $("status").title = "The free server takes 60 calls a minute.";
         limited = true;
         // The old picture must not stay as if it were a new run: a saved run is shown until the server answers again.
         if (/\/api\/(generate|type|scroll|session|touch|pen)$/.test(path)) return staticApi(path, opts);
-        return jsonResponse({ error: "Rate limit reached. Please wait " + secs + "s and try again.", retry_after: secs }, 429);
+        return jsonResponse({ error: "Too many clicks for the free server. Wait " + secs + " s and press again.", retry_after: secs }, 429);
       }
       if (r.status >= 500 || r.status === 404) throw new Error("live server answered " + r.status);
       if (!LIVE_OK || limited) markLiveServer();
@@ -3074,11 +2691,8 @@
 
   function markStatic() {
     STATIC = true;
-    $("status").textContent = "static demo";
-    $("status").className = "pill ok";
-    document.querySelectorAll(".tabs .tabTag").forEach(function(el) {
-      el.textContent = el.parentNode.id === "tabMcp" ? "needs the live server" : "saved real runs";
-    });
+    $("status").textContent = "Saved runs";
+    $("status").className = "pill";
   }
 
   function markLive(ok) {
@@ -3086,7 +2700,10 @@
     $("status").className = ok ? "pill ok" : "pill down";
   }
 
+  var started = false, waking = false, WAKE_SHOW_MS = 3000;
   function startPage() {
+    if (started) return;
+    started = true;
     setMode("gen");
     openFromHash();
   }
@@ -3097,19 +2714,31 @@
   }
 
   function startWithLiveBase() {
-    setBadge("Waking free server\u2026", "");
+    setBadge("Waking the server", "");
     loadStaticData().catch(function() {});
+    var timer = setTimeout(function() {
+      loadStaticData().then(function() {
+        if (timer === null) return;
+        waking = STATIC = true;
+        $("savedNote").textContent = "The free server is waking up. This can take a minute. Until then you see saved real runs.";
+        $("savedNote").classList.remove("hidden");
+        startPage();
+      }, function() {});
+    }, WAKE_SHOW_MS);
+    function awake(ok, why) {
+      clearTimeout(timer);
+      timer = null;
+      waking = false;
+      liveFirstDone = true;
+      $("savedNote").classList.add("hidden");
+      if (ok) markLiveServer(); else markSaved(why);
+      startPage();
+    }
     fetchWithTimeout(LIVE_BASE + "/api/health", {}, LIVE_WAKE_TIMEOUT_MS).then(function(r) {
       if (!r.ok) throw new Error("health " + r.status);
       return r.json();
-    }).then(function(d) {
-      liveFirstDone = true;
-      if (d && d.status === "ok") { markLiveServer(); startPage(); }
-      else { markSaved("The live server is not ready."); startPage(); }
-    }).catch(function() {
-      liveFirstDone = true;
-      markSaved("The live server did not answer, so saved demo data is shown.");
-      startPage();
+    }).then(function(d) { awake(!!d && d.status === "ok", "The live server is not ready."); }, function() {
+      awake(false, "The live server did not answer, so saved real runs are shown.");
     });
   }
 
@@ -3154,16 +2783,16 @@
       if (!byId[pid]) byId[pid] = [];
       byId[pid].push(ev);
     }
-    var colors = ["#22d3ee", "#a78bfa", "#34d399", "#fbbf24"];
+    var colors = ["#58a6ff", "#9aa7b4", "#26b596", "#e3b341"];
     var ids = Object.keys(byId);
     ids.forEach(function(pid, idx) {
       var list = byId[pid];
       var col = colors[idx % colors.length];
       for (var j = 1; j < list.length; j++) {
         var b = list[j];
-        var pr = typeof b.pressure === "number" ? b.pressure : 0.45;
+        var pr = typeof b.pressure === "number" ? (b.pressure || list[j - 1].pressure || 0) : 0.45;
         ctx.strokeStyle = col;
-        ctx.lineWidth = Math.max(2, Math.min(12, 2 + pr * 9));
+        ctx.lineWidth = px(Math.max(2, Math.min(12, 2 + pr * 9)));
         ctx.lineCap = "round";
         ctx.beginPath(); softStep(list, j); ctx.stroke();
       }
@@ -3179,7 +2808,7 @@
         ctx.ellipse(last.x, last.y, Math.min(rx, 26), Math.min(ry, 26), 0, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
         if (typeof last.tilt_x === "number" && (last.tilt_x !== 0 || last.tilt_y !== 0)) {
-          ctx.strokeStyle = "#fbbf24";
+          ctx.strokeStyle = "#e3b341";
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(last.x, last.y);
@@ -3213,12 +2842,12 @@
     else if (gest === "pinch") { body.center = [450, 260]; body.start_distance = 110; body.end_distance = 290; }
     else if (gest === "flick_scroll") body.at = [450, 330];
     else { body.start = [160, 360]; body.end = [740, 170]; }
-    $("hint").textContent = "Calling " + ep + " ...";
+    $("hint").textContent = "Asking for a new gesture...";
     try {
       var r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       var data = await r.json();
       if (isOld("touch", my)) return;
-      var saved = !!(data.info && data.info.source);
+      var saved = isSaved(data);
       if (saved) { seed = data.info.seed; body.seed = seed; }
       if (!r.ok || !Array.isArray(data.events)) throw new Error((data && data.error) || ("HTTP " + r.status));
       touchEvents = data.events;
@@ -3230,18 +2859,18 @@
         var mag = Math.hypot(tx, ty);
         if (mag > maxT) maxT = mag;
       }
-      setStats(["Events", "Duration", "Pointer", "Peak pressure", "Peak tilt"],
-        [String(touchEvents.length), dur + " ms", ptr + " / " + gest, maxP.toFixed(2), maxT ? maxT.toFixed(1) + " deg" : "-"],
-        [null, null, "var(--cyan)", "var(--emerald)", "var(--amber)"]);
+      setStats(["Time", "Events", "With", "Most pressure", "Most tilt"],
+        [secs(dur), String(touchEvents.length), ptr === "pen" ? "a pen" : "a finger", maxP.toFixed(2), maxT ? maxT.toFixed(1) + " deg" : "-"],
+        []);
       showJson("POST " + ep, body, data);
-      $("hint").textContent = (saved ? "Saved real " : "Live ") + ptr + " " + gest + " (seed " + seed + "). Line width shows pressure; amber vector shows stylus tilt.";
+      $("hint").textContent = "Seed " + seed + (saved ? ", a saved run." : ".") + (ptr === "pen" ? " The small yellow line shows how the pen leans." : "");
       sayLocked("lockTouchSeed", "gesture");
       playTouch();
     } catch (e) {
       if (isOld("touch", my)) return;
       touchEvents = [];
       playTouch();   // an empty canvas, not the picture of another tab
-      $("hint").innerHTML = '<span class="err">Touch/Pen request failed: ' + escHtml(e.message) + "</span>";
+      $("hint").innerHTML = '<span class="err">No answer: ' + escHtml(e.message) + "</span>";
     }
   }
   $("btnTouchRun").onclick = runTouch;
@@ -3314,7 +2943,7 @@
     try { req = mcpRequest(); } catch (e) { $("mcpHint").innerHTML = '<span class="err">Arguments are not valid JSON: ' + e.message + '</span>'; return; }
     $("mcpReq").textContent = JSON.stringify(req, null, 2);
     $("mcpCurl").textContent = mcpCurl(req);
-    $("mcpResp").textContent = "Calling " + MCP_BASE + "/mcp ...";
+    $("mcpResp").textContent = "Asking the server...";
     var t0 = performance.now();
     try {
       var r = await nativeFetch(MCP_BASE + "/mcp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
@@ -3322,7 +2951,7 @@
       var ms = Math.round(performance.now() - t0);
       var data = null;
       try { data = JSON.parse(text); } catch (e) { data = null; }
-      $("mcpRespTitle").textContent = "Response: HTTP " + r.status;
+      $("mcpRespTitle").textContent = "Answer";
       $("mcpResp").textContent = data ? JSON.stringify(data, null, 2) : text;
       var count = "-", scoreStr = "-", label = "-";
       if (data && data.result && data.result.tools) count = data.result.tools.length + " tools";
@@ -3337,8 +2966,8 @@
       }
       if (data && data.error) label = "error " + data.error.code;
       var name = req.method === "tools/call" ? req.params.name : req.method;
-      setStats(["MCP method", "HTTP status", "Tools / events", "Realism score", "Round trip"], [name, String(r.status), count, scoreStr, ms + " ms"]);
-      $("mcpHint").textContent = "Done. The Request and Response are shown side by side; copy the curl command below to run the same call.";
+      setStats(["Time", "Call", "Status", "Got", "Human score"], [secs(ms), name, String(r.status), count, scoreStr]);
+      $("mcpHint").textContent = "Done. Press Send again for a new answer.";
     } catch (e) {
       $("mcpResp").textContent = "The live server did not answer: " + e.message;
     }
@@ -3358,13 +2987,25 @@
     if (h === "journey" || h === "stream") { if (mode !== "journey") setMode("journey"); }
   }
   window.addEventListener("hashchange", openFromHash);
-  $("ctaJourney").onclick = function(e) {
-    e.preventDefault();
-    if (location.hash !== "#journey") { try { history.replaceState(null, "", "#journey"); } catch (err) {} }
-    setMode("journey");
-    var t = document.querySelector(".tabs");
-    if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+
+  // A click on a picture shows it large, on this page.
+  var big = $("big");
+  if (big.showModal) {
+    document.querySelectorAll("figure a").forEach(function(a) {
+      a.onclick = function(e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        var img = a.querySelector("img"), text = a.parentNode.querySelector("figcaption");
+        $("bigImg").src = a.getAttribute("href");
+        $("bigImg").alt = img.alt;
+        $("bigText").textContent = text ? text.textContent : img.alt;
+        big.showModal();
+      };
+    });
+    big.onclick = function(e) { if (e.target === big || e.target === $("bigImg")) big.close(); };
+    $("bigClose").onclick = function() { big.close(); };
+    big.addEventListener("close", function() { $("bigImg").removeAttribute("src"); });
+  }
 })();
 </script>
 </body>

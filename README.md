@@ -89,7 +89,7 @@ works on top of them.
 
 ### Next to real people
 
-A trained checker gets a real move and ours, and has to say which is which. 0.50 means it cannot tell, 1.00 means it is
+A trained checker sees moves of real people and ours, and has to say which ones are real. 0.50 means it cannot tell, 1.00 means it is
 always right. The goal is the green dot: another real person. Paths from a formula are found every time.
 
 ![Scores of Mouse Path, of another real person and of formula paths](media/scores.png)
@@ -113,16 +113,16 @@ Open **[the page](https://desibavo.github.io/mouse-path-demo/)** and pick a tab:
 
 | Tab | What you can do |
 |---|---|
-| Generate Path | click a start and a target, pick an action, a style or a person, and watch it |
-| Draw & Score | draw with your own mouse and see how human it looks |
-| Typing | type your own text with real key times |
-| Scrolling | the wheel, with pauses to read |
-| Full Session | fill in a form from start to end |
-| Journey | many points on one clock, and the event stream |
-| Touch & Pen | taps, swipes, pinches and pen strokes |
-| MCP Server | call the tools by hand |
+| Move | press the button for a new path; click two points to choose the start and the target |
+| Fill a form | move, click, type, scroll and send, all in one run |
+| Many stops | one way through many points, with rests and clicks |
+| Type | your own text with real key times |
+| Scroll | the wheel, with pauses to read |
+| Touch, pen | taps, swipes, pinches and pen strokes |
+| Draw yours | draw a line and see how human it looks |
+| Developers | call the server by hand |
 
-Every click asks the live server for a new path. The free server sleeps when nobody uses it: the first answer can take a
+Every press asks the live server for a new one. Tick **Same one each time** to keep the one you see. The free server sleeps when nobody uses it: the first answer can take a
 minute, and until then the page shows saved real runs.
 
 ## Try the API
