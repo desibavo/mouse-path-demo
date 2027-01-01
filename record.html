@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mouse Path: record your moves</title>
+<style>
+  :root { --bg:#0b1020; --card:#131a2e; --ink:#eaf0ff; --mut:#9fb0d0; --go:#38bdf8; --ok:#34d399; --line:#26314f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 16px; }
+  h1 { margin:0 0 8px; font-size:28px; } p, li { color:var(--mut); } b { color:var(--ink); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin:16px 0; }
+  button, .btn { font:inherit; font-weight:600; border:0; border-radius:10px; padding:12px 20px; background:var(--go); color:#05202e; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  label { display:block; margin:10px 0; color:var(--ink); } select { font:inherit; padding:6px 10px; border-radius:8px; }
+  #stage { position:fixed; inset:0; background:var(--bg); display:none; user-select:none; -webkit-user-select:none; overflow:hidden; }
+  #stage.on { display:block; }
+  #bar { position:absolute; left:0; right:0; top:0; padding:10px 16px; text-align:center; color:var(--mut); pointer-events:none; }
+  .t { position:absolute; border-radius:50%; background:var(--go); cursor:pointer; }
+  .t.box { border-radius:10px; } .t.goal { background:none; border:3px dashed var(--ok); }
+  #scroller { position:absolute; inset:60px 10% 20px; overflow-y:scroll; background:var(--card); border-radius:12px; display:none; }
+  #scroller .in { height:5200px; position:relative; }
+  #scroller .find { position:absolute; left:50%; transform:translateX(-50%); }
+  #typing { position:absolute; left:50%; top:30%; transform:translateX(-50%); width:min(640px,92vw); display:none; }
+  #typing textarea { width:100%; font:20px/1.5 system-ui; padding:12px; border-radius:10px; border:2px solid var(--line); background:var(--card); color:var(--ink); }
+  #say { font-size:20px; color:var(--ink); }
+</style>
+</head>
+<body>
+<main id="intro">
+  <h1>Record your moves</h1>
+  <p>This takes about <b>5 minutes</b>. You click, drag, scroll and type a few things. It helps to check how close made mouse moves are to real people.</p>
+  <div class="card">
+    <b>What is saved</b>
+    <ul>
+      <li>Where the pointer is and when, <b>only inside this page</b> and only during the tasks.</li>
+      <li>The keys of the three sentences shown to you. Please type nothing else.</li>
+      <li>The size of the window, the kind of pointer, and your two answers below.</li>
+    </ul>
+    <b>What is not saved</b>
+    <ul><li>No name, no email, no address, no other page. <b>Nothing is sent anywhere.</b> At the end you get a file. You decide if you send it.</li></ul>
+  </div>
+  <div class="card">
+    <label>I use <select id="device"><option value="">choose</option><option value="mouse">a mouse</option><option value="trackpad">a trackpad</option><option value="touch">a touch screen</option></select></label>
+    <label>My hand <select id="hand"><option value="">choose</option><option value="right">right</option><option value="left">left</option></select></label>
+    <label><input type="checkbox" id="ok"> I am 18 or older and I agree that the file may be used to test and improve Mouse Path.</label>
+    <button id="start" disabled>Start</button>
+  </div>
+</main>
+<main id="done" hidden>
+  <h1>Thank you</h1>
+  <p id="sum"></p>
+  <div class="card"><p>Save the file and send it to the person who asked you. To take part no more, just close this page: then nothing is kept.</p>
+  <button id="save">Save my file</button></div>
+</main>
+<div id="stage">
+  <div id="bar"></div>
+  <div id="scroller"><div class="in"></div></div>
+  <div id="typing"><p id="say"></p><textarea id="box" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p><button id="next">Next</button></p></div>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), bar = $("bar"), scroller = $("scroller"), box = $("box");
+const SENTENCES = ["the quick brown fox jumps over the lazy dog", "please send the blue report before noon", "we walked along the river and talked for hours"];
+const CLICKS = 40, DRAGS = 10, SCROLLS = 4, SWIPES = 12;
+const out = { format: "mousepath-people-1", tasks: [] };
+let task = null, step = 0, plan = [];
+
+// the same order of tasks for everyone: a small fixed random row
+let r = 20261231;
+const rnd = () => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (r >>> 8) / 16777216; };
+const between = (a, b) => a + (b - a) * rnd();
+
+for (const id of ["device", "hand", "ok"]) $(id).onchange = () => { $("start").disabled = !($("device").value && $("hand").value && $("ok").checked); };
+
+function open_(kind, info) { task = { kind, ...info, t0: performance.now(), events: [] }; }
+function close_() { if (task) { delete task.t0; out.tasks.push(task); } task = null; }
+const at = (e) => Math.round((e.timeStamp - task.t0) * 100) / 100;
+function put(e, type) {
+  if (!task) return;
+  const list = type === "move" && e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  const fine = list.length ? list : [e];
+  for (const c of fine) task.events.push([type, at(c), c.clientX, c.clientY]);
+  if (type === "move") (task.frames ||= []).push(task.events.length);   // where each browser event ends
+}
+stage.addEventListener("pointermove", (e) => put(e, "move"));
+stage.addEventListener("pointerdown", (e) => put(e, "down"));
+stage.addEventListener("pointerup", (e) => put(e, "up"));
+stage.addEventListener("wheel", (e) => { if (task) task.events.push(["wheel", at(e), e.deltaY, e.deltaMode]); }, { passive: true });
+stage.addEventListener("dragstart", (e) => e.preventDefault());
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function dot(x, y, w, h, cls) {
+  const d = document.createElement("div");
+  d.className = "t " + (cls || "");
+  Object.assign(d.style, { left: x - w / 2 + "px", top: y - h / 2 + "px", width: w + "px", height: h + "px" });
+  stage.append(d);
+  return d;
+}
+const W = () => innerWidth, H = () => innerHeight;
+let spot = null;
+function clickTask(next) {
+  const size = [14, 24, 40, 80][Math.floor(rnd() * 4)];
+  const x = between(60, W() - 60), y = between(80, H() - 60), from = spot;
+  const d = dot(x, y, size, size);
+  open_("click", { target: [x, y, size, size], from });
+  d.onclick = () => { spot = [x, y]; d.remove(); setTimeout(() => { close_(); next(); }, 0); };
+}
+function dragTask(next) {
+  const a = [between(80, W() - 80), between(100, H() - 80)], b = [between(80, W() - 80), between(100, H() - 80)];
+  if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 120) return dragTask(next);
+  const goal = dot(b[0], b[1], 90, 90, "box goal"), d = dot(a[0], a[1], 50, 50, "box");
+  d.style.touchAction = "none";
+  open_("drag", { target: [...a, 50, 50], goal: [...b, 90, 90] });
+  let grab = null, p = [...a];
+  d.onpointerdown = (e) => { grab = [e.clientX - p[0], e.clientY - p[1]]; d.setPointerCapture(e.pointerId); };
+  d.onpointermove = (e) => { if (grab) { p = [e.clientX - grab[0], e.clientY - grab[1]]; d.style.left = p[0] - 25 + "px"; d.style.top = p[1] - 25 + "px"; } };
+  d.onpointerup = () => { grab = null; if (Math.abs(p[0] - b[0]) < 45 && Math.abs(p[1] - b[1]) < 45) { d.remove(); goal.remove(); setTimeout(() => { close_(); next(); }, 0); } };
+}
+function swipeTask(next) {
+  const dir = ["up", "down", "left", "right"][Math.floor(rnd() * 4)];
+  bar.textContent = "Swipe " + dir + " with one finger";
+  stage.style.touchAction = "none";
+  open_("swipe", { dir });
+  const end = () => { const e = task.events, a = e.find((v) => v[0] === "down"), b = e[e.length - 1];
+    if (a && Math.hypot(b[2] - a[2], b[3] - a[3]) > 40) { stage.removeEventListener("pointerup", end); close_(); setTimeout(next, 350); } };
+  stage.addEventListener("pointerup", end);
+}
+function scrollTask(next) {
+  const y = between(1200, 4700), b = document.createElement("button");
+  b.className = "find"; b.textContent = "Found it"; b.style.top = y + "px";
+  scroller.style.display = "block"; scroller.scrollTop = 0; scroller.firstElementChild.append(b);
+  open_("scroll", { target: y });
+  scroller.onscroll = (e) => { if (task) task.events.push(["scroll", at(e), scroller.scrollTop, 0]); };
+  b.onclick = () => { b.remove(); scroller.style.display = "none"; setTimeout(() => { close_(); next(); }, 0); };
+}
+function typeTask(text, next) {
+  $("typing").style.display = "block"; $("say").textContent = text; box.value = ""; box.focus();
+  open_("type", { text });
+  const key = (type) => (e) => { if (task && !e.repeat) task.events.push([type, at(e), e.key, e.code]); };
+  box.onkeydown = key("keydown"); box.onkeyup = key("keyup");
+  box.onpaste = (e) => e.preventDefault();
+  $("next").onclick = () => { task.typed = box.value; $("typing").style.display = "none"; close_(); next(); };
+}
+function go() {
+  if (step >= plan.length) return finish();
+  const [name, run] = plan[step++];
+  stage.style.touchAction = "";
+  bar.textContent = name + "  (" + step + " of " + plan.length + ")";
+  run(go);
+}
+$("start").onclick = () => {
+  out.device = $("device").value; out.hand = $("hand").value;
+  out.window = [W(), H()]; out.dpr = devicePixelRatio;
+  $("intro").hidden = true; stage.classList.add("on");
+  const add = (n, name, run) => { for (let i = 0; i < n; i++) plan.push([name, run]); };
+  add(CLICKS, "Click the blue dot", clickTask);
+  add(DRAGS, "Drag the blue box into the green box", dragTask);
+  if (out.device === "touch") add(SWIPES, "Swipe", swipeTask);
+  add(SCROLLS, "Scroll down until you see the button, then click it", scrollTask);
+  for (const s of SENTENCES) plan.push(["Type this sentence, then press Next", (n) => typeTask(s, n)]);
+  go();
+};
+function finish() {
+  stage.classList.remove("on"); $("done").hidden = false;
+  $("sum").textContent = "You finished " + out.tasks.length + " tasks.";
+}
+$("save").onclick = () => {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
+  a.download = "moves-" + id + ".json"; a.click();
+};
+</script>
+</body>
+</html>
