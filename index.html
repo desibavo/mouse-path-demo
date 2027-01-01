@@ -513,6 +513,10 @@
   #tabJourney.on .tabTag { color: #c4b5fd; }
   .gallery figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .gallery figure img { border: 0; border-radius: 0; }
+  .gallery figure.wide { margin: 0 0 14px; }
+  .gallery figure.wide img { display: block; width: 100%; height: auto; }
+  .gallery figure.last { margin: 14px 0 26px; }
+  .gallery figcaption a { color: var(--cyan); }
   .gallery figcaption { padding: 8px 12px 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .gallery figcaption b { color: var(--text); }
   .galleryLead { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
@@ -600,6 +604,7 @@
     </ul>
     <div class="heroCta">
       <a class="ctaBtn" id="ctaJourney" href="#journey">&#9654; Watch Journey / 60 Hz Stream</a>
+      <a class="ctaGhost" href="#mouse">See the mouse move</a>
       <a class="ctaGhost" href="#tests">See the test results</a>
       <a class="ctaGhost" href="https://github.com/desibavo/mouse-path-demo">About this demo on GitHub</a>
     </div>
@@ -1055,7 +1060,7 @@
   <div class="kpis">
     <div class="kpi"><b>16,000,000</b><span>calls in four languages, and every path was different. <em>0</em> off the screen, <em>0</em> ruler lines.</span></div>
     <div class="kpi"><b>0.73 <small>vs</small> 0.77</b><span>a trained checker on Mouse Path, and on another real person. 0.50 means it cannot tell.</span></div>
-    <div class="kpi"><b>11 % <small>vs</small> 10 to 14 %</b><span>of moves a checker marks as odd: Mouse Path, and real people.</span></div>
+    <div class="kpi"><b>11 % <small>vs</small> 10 to 15 %</b><span>of moves a checker marks as odd: Mouse Path, and real people.</span></div>
     <div class="kpi"><b>4 <small>languages</small></b><span>Python, JavaScript, Rust and Go: the same features, the same commands, the same result for a seed.</span></div>
   </div>
 
@@ -1066,7 +1071,8 @@
       <div class="tRow good"><i class="dot"></i><div><b>Moves in web pages</b><p>0.69, and 0.70 on another real person.</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Only the shape of a path</b><p>0.65, and 0.64 on another real person.</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Only the times</b><p>0.75, and 0.75 on another real person.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Odd one out</b><p>11 % of Mouse Path moves are marked as odd. Real people: 10 to 14 %. Formula paths: 87 to 100 %.</p></div><span class="tag">pass</span></div>
+      <div class="tRow good"><i class="dot"></i><div><b>Odd one out</b><p>11 % of Mouse Path moves are marked as odd. Real people: 10 to 15 %. Other tools and formulas: 39 to 100 %.</p></div><span class="tag">pass</span></div>
+      <div class="tRow good"><i class="dot"></i><div><b>Next to other tools</b><p>A checker finds Mouse Path in 70 of 100 moves (a guess is 50, another real person 71). Eight other tools and formulas: 100 of 100.</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Never the same path</b><p>1,000,000 calls of each of four kinds in Python, JavaScript, Rust and Go: every one of 16,000,000 was different.</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Never off the screen, never drawn by a formula</b><p>0 paths off the screen, 0 ruler lines and formula curves in 16,000,000 calls.</p></div><span class="tag">pass</span></div>
     </div>
@@ -1078,15 +1084,15 @@
       <div class="tRow good"><i class="dot"></i><div><b>Finger swipes</b><p>0.57, and 0.55 on another real person.</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Pen strokes</b><p>0.67, and 0.64 on another real person (only 71 strokes, so less sure).</p></div><span class="tag">pass</span></div>
       <div class="tRow good"><i class="dot"></i><div><b>Four languages</b><p>12,000 random calls and every saved answer: Python, JavaScript, Rust and Go give the same result every time.</p></div><span class="tag">pass</span></div>
-      <div class="tRow good"><i class="dot"></i><div><b>Test suites</b><p>Python 2,131 tests, JavaScript 370, Rust 191 and the Go tests: all pass, 0 failed.</p></div><span class="tag">pass</span></div>
+      <div class="tRow good"><i class="dot"></i><div><b>Test suites</b><p>Python 2,136 tests, JavaScript 371, Rust 192 and the Go tests: all pass, 0 failed.</p></div><span class="tag">pass</span></div>
     </div>
   </div>
   <p class="testsNote">Every tool is open (scikit-learn, PyTorch, SciPy, Playwright) and ran on a test PC. No closed checking service and no live website was used. The people in the tests were never seen by the engine.</p>
 
   <div class="galleryGrid testsPics">
+    <figure><a href="media/tools.png" target="_blank" rel="noopener"><img src="media/tools.png" alt="How often a trained checker finds each tool" loading="lazy" decoding="async"></a><figcaption><b>Next to other tools.</b> The same 6,000 starts and ends for each. Blue is Mouse Path, green is another real person.</figcaption></figure>
     <figure><a href="media/scores.png" target="_blank" rel="noopener"><img src="media/scores.png" alt="Scores of a trained checker for Mouse Path, another real person and formula paths" loading="lazy" decoding="async"></a><figcaption><b>How easy to tell apart.</b> Blue is Mouse Path, green is another real person, orange are paths from a formula.</figcaption></figure>
     <figure><a href="media/like-people.png" target="_blank" rel="noopener"><img src="media/like-people.png" alt="Speed, time, bow, way and landing of real people and of Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>The same numbers.</b> Speed, time, bow, way and landing of real people (green) and Mouse Path (blue).</figcaption></figure>
-    <figure><a href="media/million.gif" target="_blank" rel="noopener"><img src="media/million.gif" alt="1, 10, 100 and so on up to 1,000,000 different paths" loading="lazy" decoding="async"></a><figcaption><b>One million paths.</b> One start, one end, and every call draws a new path.</figcaption></figure>
     <figure><a href="media/languages.png" target="_blank" rel="noopener"><img src="media/languages.png" alt="A million paths of each language, drawn on top of each other" loading="lazy" decoding="async"></a><figcaption><b>A million in each language.</b> Python, JavaScript, Rust and Go draw the same cloud.</figcaption></figure>
   </div>
 
@@ -1101,19 +1107,33 @@
   </div>
 </section>
 
-<div class="gallery">
-  <h2>See it move</h2>
+<div class="gallery" id="mouse">
+  <h2>See the mouse move</h2>
   <p class="galleryLead">Every picture is real output from Mouse Path, played in real time.</p>
+  <figure class="wide"><a href="media/tools.gif" target="_blank" rel="noopener"><img src="media/tools.gif" alt="Eight ways to move a pointer, four calls each: a jump, ruler lines, formula curves, recorded paths, and Mouse Path" loading="lazy" decoding="async"></a><figcaption><b>Next to other tools.</b> The same start and the same end, four calls each. <a href="#tests">The test</a></figcaption></figure>
+  <div class="galleryGrid">
+    <figure><a href="media/compare.gif" target="_blank" rel="noopener"><img src="media/compare.gif" alt="A plain line next to a Mouse Path move" loading="lazy" decoding="async"></a><figcaption><b>A plain line, and Mouse Path.</b> It speeds up, slows down and lands.</figcaption></figure>
+    <figure><a href="media/directions.gif" target="_blank" rel="noopener"><img src="media/directions.gif" alt="From the middle to twenty places, every path another one" loading="lazy" decoding="async"></a><figcaption><b>Any direction, any distance.</b> Every path is another one.</figcaption></figure>
+    <figure><a href="media/always-new.gif" target="_blank" rel="noopener"><img src="media/always-new.gif" alt="Eight calls without a seed give eight paths, eight calls with a seed give the same path" loading="lazy" decoding="async"></a><figcaption><b>Always new.</b> Without a seed every call is a new path. With a seed you get the same one again.</figcaption></figure>
+    <figure><a href="media/overshoot.gif" target="_blank" rel="noopener"><img src="media/overshoot.gif" alt="A move runs past the target and comes back, with a lens on the target" loading="lazy" decoding="async"></a><figcaption><b>Past the target, and back.</b> As a hand does it.</figcaption></figure>
+    <figure><a href="media/target-size.gif" target="_blank" rel="noopener"><img src="media/target-size.gif" alt="The same distance to a target of 150, 40 and 10 px" loading="lazy" decoding="async"></a><figcaption><b>A small target takes longer.</b> The same way to a large, a small and a tiny button.</figcaption></figure>
+    <figure><a href="media/styles.gif" target="_blank" rel="noopener"><img src="media/styles.gif" alt="The same move in five styles" loading="lazy" decoding="async"></a><figcaption><b>Styles.</b> Slow, normal, fast, gamer and trackpad.</figcaption></figure>
+    <figure><a href="media/people.gif" target="_blank" rel="noopener"><img src="media/people.gif" alt="Six people make the same move" loading="lazy" decoding="async"></a><figcaption><b>People.</b> Each one moves in its own steady way.</figcaption></figure>
+    <figure><a href="media/clicks.gif" target="_blank" rel="noopener"><img src="media/clicks.gif" alt="A click, a double click and a right click with their real times" loading="lazy" decoding="async"></a><figcaption><b>Clicks.</b> The hand stops, then presses, then lets go.</figcaption></figure>
+    <figure><a href="media/actions.gif" target="_blank" rel="noopener"><img src="media/actions.gif" alt="The pointer clicks, drags and scrolls" loading="lazy" decoding="async"></a><figcaption><b>Click, drag and scroll.</b></figcaption></figure>
+    <figure><a href="media/journey.gif" target="_blank" rel="noopener"><img src="media/journey.gif" alt="Five stops on one clock with a click on each" loading="lazy" decoding="async"></a><figcaption><b>Many stops.</b> One way through many points, on one clock.</figcaption></figure>
+    <figure><a href="media/reading.gif" target="_blank" rel="noopener"><img src="media/reading.gif" alt="The pointer wanders over a page" loading="lazy" decoding="async"></a><figcaption><b>While you read.</b> The hand wanders over the page.</figcaption></figure>
+    <figure><a href="media/page-scroll.gif" target="_blank" rel="noopener"><img src="media/page-scroll.gif" alt="The page scrolls and the pointer still lands on the button" loading="lazy" decoding="async"></a><figcaption><b>The page scrolls.</b> And the pointer still lands on the button.</figcaption></figure>
+    <figure><a href="media/mouse-rates.gif" target="_blank" rel="noopener"><img src="media/mouse-rates.gif" alt="One move from a mouse with 60, 125, 500 and 1000 reports a second" loading="lazy" decoding="async"></a><figcaption><b>Any mouse.</b> From 60 to 1000 reports a second.</figcaption></figure>
+    <figure><a href="media/screen.gif" target="_blank" rel="noopener"><img src="media/screen.gif" alt="Without a screen size some moves run past the edge, with one every move stays on it" loading="lazy" decoding="async"></a><figcaption><b>It stays on the screen.</b> Without and with the size of the screen.</figcaption></figure>
+    <figure><a href="media/shake.gif" target="_blank" rel="noopener"><img src="media/shake.gif" alt="A steady hand, a mild tremor and a strong tremor" loading="lazy" decoding="async"></a><figcaption><b>A hand that shakes.</b> To test your page for everyone.</figcaption></figure>
+  </div>
+  <figure class="wide last"><a href="media/million.gif" target="_blank" rel="noopener"><img src="media/million.gif" alt="1, 10, 100 and so on up to 1,000,000 different paths" loading="lazy" decoding="async"></a><figcaption><b>One million paths.</b> One start, one end, and every call draws a new path.</figcaption></figure>
+  <h2>Keys, fingers and a pen</h2>
   <div class="galleryGrid">
     <figure><a href="media/hero.gif" target="_blank" rel="noopener"><img src="media/hero.gif" alt="Five lines of code; the pointer clicks a field, types a name, drags a slider and clicks Send" loading="lazy" decoding="async"></a><figcaption><b>Five lines of code.</b> Click a field, type a name, drag a slider, send.</figcaption></figure>
-    <figure><a href="media/compare.gif" target="_blank" rel="noopener"><img src="media/compare.gif" alt="A plain line next to a Mouse Path move" loading="lazy" decoding="async"></a><figcaption><b>A plain line, and Mouse Path.</b> It speeds up, slows down and lands.</figcaption></figure>
-    <figure><a href="media/screen.gif" target="_blank" rel="noopener"><img src="media/screen.gif" alt="Without a screen size some moves run past the edge, with one every move stays on it" loading="lazy" decoding="async"></a><figcaption><b>It stays on the screen.</b> Without and with the size of the screen.</figcaption></figure>
-    <figure><a href="media/actions.gif" target="_blank" rel="noopener"><img src="media/actions.gif" alt="The pointer clicks, drags and scrolls" loading="lazy" decoding="async"></a><figcaption><b>Click, drag and scroll.</b></figcaption></figure>
     <figure><a href="media/typing.gif" target="_blank" rel="noopener"><img src="media/typing.gif" alt="A sentence typed with real key times" loading="lazy" decoding="async"></a><figcaption><b>Typing.</b> Real key times, and typos that get fixed.</figcaption></figure>
     <figure><a href="media/touch.gif" target="_blank" rel="noopener"><img src="media/touch.gif" alt="A swipe, a tap and a pinch on a phone, and a pen stroke" loading="lazy" decoding="async"></a><figcaption><b>Touch and pen.</b> Real swipes and taps, and a pen with pressure.</figcaption></figure>
-    <figure><a href="media/people.gif" target="_blank" rel="noopener"><img src="media/people.gif" alt="Six people make the same move" loading="lazy" decoding="async"></a><figcaption><b>People.</b> Each one moves in its own steady way.</figcaption></figure>
-    <figure><a href="media/styles.gif" target="_blank" rel="noopener"><img src="media/styles.gif" alt="The same move in five styles" loading="lazy" decoding="async"></a><figcaption><b>Styles.</b> Slow, normal, fast, gamer and trackpad.</figcaption></figure>
-    <figure><a href="media/shake.gif" target="_blank" rel="noopener"><img src="media/shake.gif" alt="A steady hand, a mild tremor and a strong tremor" loading="lazy" decoding="async"></a><figcaption><b>A hand that shakes.</b> To test your page for everyone.</figcaption></figure>
   </div>
 </div>
 
@@ -1437,7 +1457,9 @@
         ["var(--cyan)", "var(--text)", "var(--text)", scoreCol, scoreCol]
       );
       showJson("POST /api/generate", body, data);
-      $("hint").textContent = "Tap two points on the canvas to change Start and Target, then press Generate Path.";
+      $("hint").textContent = mvs.length ? "Tap two points on the canvas to change Start and Target, then press Generate Path."
+        : genEvents.length ? "This person uses only the keyboard, so no pointer moves. Press Raw JSON to see the keys."
+        : "This person uses only the keyboard, so no pointer moves. Choose Click or Drag to get the keys.";
       playGen();
     } catch (e) {
       if (isOld("gen", my)) return;
