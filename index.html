@@ -754,7 +754,7 @@
   <label>Seed
     <input id="seed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockSeed"><input id="lockSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
   <label>Accessibility
     <select id="accessibility">
@@ -776,7 +776,7 @@
     </select>
   </label>
 </div>
-<p class="hint" id="minScoreHint">Min score is a quality floor: when a seed scores below it, the engine takes a higher-scoring path. This demo starts with 0.90. With Off, paths come as they are: about 1 in 20 gets a low score, as about 1 in 6 moves of real people does. Try <b>Test seed=30</b> on the live server: it turns Min score Off and seed 30 scores about 57%. Then pick 0.90 and the same seed scores about 98%.</p>
+<p class="hint" id="minScoreHint">Min score is a quality floor: when a seed scores below it, the engine takes a higher-scoring path. This demo starts with 0.90. With Off, paths come as they are: about 1 in 20 gets a low score, as about 1 in 6 moves of real people does.</p>
 
 <div id="typeControls" class="controls hidden">
   <label style="grid-column: span 2;">Text to type (max 120 chars)
@@ -799,7 +799,7 @@
   <label>Seed
     <input id="typeSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockTypeSeed"><input id="lockTypeSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockTypeSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockTypeSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
 </div>
 
@@ -836,7 +836,7 @@
   <label>Seed
     <input id="scrollSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockScrollSeed"><input id="lockScrollSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockScrollSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockScrollSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
 </div>
 
@@ -864,7 +864,7 @@
   <label>Seed
     <input id="sessSeed" type="number" min="0" max="2147483647" value="37" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockSessSeed"><input id="lockSessSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockSessSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockSessSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
 </div>
 
@@ -908,7 +908,7 @@
   <label>Seed
     <input id="jSeed" type="number" min="0" max="2147483647" value="16" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockJSeed"><input id="lockJSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockJSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockJSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
 </div>
 
@@ -917,7 +917,6 @@
   <button id="btnGen" class="primary">Generate Path</button>
   <button id="btnReplay">Replay</button>
   <button id="btnNewSeed">New Seed</button>
-  <button id="btnSeed10" title="Seed 30 from (100, 200) to (700, 450): about 57% with Min score Off, about 98% with 0.90">Test seed=30</button>
   <button id="btnJson">Raw JSON</button>
 </div>
 <div class="actions hidden" id="drawActions">
@@ -973,7 +972,7 @@
   <label>Seed
     <input id="touchSeed" type="number" min="0" max="2147483647" value="12" inputmode="numeric">
   </label>
-  <label class="lockSeed" for="lockTouchSeed"><input id="lockTouchSeed" type="checkbox">Lock Seed</label>
+  <label class="lockSeed" for="lockTouchSeed" title="On: the same run comes again. Off: a new one each time."><input id="lockTouchSeed" type="checkbox" autocomplete="off">Lock Seed</label>
   </div>
 </div>
 <div class="actions hidden" id="touchActions">
@@ -1178,6 +1177,11 @@
     var s = freshSeed(inputId, parseInt(el.value, 10));
     el.value = String(s);
     return s;
+  }
+
+  // Lock Seed brings the same run again, on purpose: the line under the picture says so.
+  function sayLocked(lockId, what) {
+    if ($(lockId).checked) $("hint").textContent += " Lock Seed is on, so the same " + what + " comes again. Take the tick off for a new one each time.";
   }
 
   function stopAnim() {
@@ -1391,13 +1395,50 @@
 
   // The server keeps a path inside the picture (screen). The older saved runs may leave it: then the page asks
   // for another one (ASK_MORE times at most). A locked seed is never changed.
-  var ASK_MORE = 3;
+  var ASK_MORE = 4;
   function insidePicture(events) {
     return (events || []).every(function(e) { return typeof e.x !== "number" || (e.x >= 0 && e.x <= W && e.y >= 0 && e.y <= H); });
   }
 
+  // No look-alikes: two seeds can start from the same recorded move, and then the two paths differ by a few
+  // pixels only. The page remembers the shapes it has shown, seen from start to target, and asks for another
+  // path when a new one stays close to one of them all the way. When every try looks like an old one, the
+  // most different of them is shown.
+  var shownShapes = [], SHAPE_POINTS = 32, SHAPE_CLOSE = 0.035, SHAPE_MIN_PX = 40;
+  function shapeOf(events) {
+    var p = movesFrom(events), far = p.length ? p[p.length - 1] : null;
+    if (p.length < 3) return null;
+    var vx = far.x - p[0].x, vy = far.y - p[0].y, d2 = vx * vx + vy * vy;
+    if (d2 < SHAPE_MIN_PX * SHAPE_MIN_PX) return null;
+    var way = [0], i;
+    for (i = 1; i < p.length; i++) way.push(way[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y));
+    var out = [];
+    for (var k = 0, j = 1; k < SHAPE_POINTS; k++) {
+      var at = way[way.length - 1] * k / (SHAPE_POINTS - 1);
+      while (j < way.length - 1 && way[j] < at) j++;
+      var f = way[j] > way[j - 1] ? (at - way[j - 1]) / (way[j] - way[j - 1]) : 0;
+      var x = p[j - 1].x + f * (p[j].x - p[j - 1].x) - p[0].x, y = p[j - 1].y + f * (p[j].y - p[j - 1].y) - p[0].y;
+      out.push([(x * vx + y * vy) / d2, (y * vx - x * vy) / d2]);
+    }
+    return out;
+  }
+  // How far a shape is from the nearest one shown before: its widest gap, as a share of the way to the target.
+  function newness(shape) {
+    if (!shape) return 9;
+    return shownShapes.reduce(function(near, s) {
+      return Math.min(near, s.reduce(function(wide, q, k) { return Math.max(wide, Math.hypot(q[0] - shape[k][0], q[1] - shape[k][1])); }, 0));
+    }, 9);
+  }
+  function keepShape(shape) {
+    if (!shape) return;
+    shownShapes.push(shape);
+    if (shownShapes.length > 200) shownShapes.shift();
+  }
+
+  // Every run takes a new seed, or the locked one.
   async function runGen() {
     var my = newRun("gen");
+    var fixed = $("lockSeed").checked;
     $("hint").textContent = "Generating path...";
     var body = {
       action: $("action").value,
@@ -1415,7 +1456,7 @@
     if ($("accessibility") && $("accessibility").value) body.accessibility = $("accessibility").value;
 
     try {
-      var r, data;
+      var r, data, best = null, others = [];
       for (var tries = 0; ; tries++) {
         r = await fetch("/api/generate", {
           method: "POST",
@@ -1424,12 +1465,27 @@
         });
         data = await r.json();
         if (isOld("gen", my)) return;
+        if (!r.ok && best) break;      // an earlier try of this run can be shown
         if (!r.ok) throw new Error(data.error || "Request failed");
-        if (tries === ASK_MORE || $("lockSeed").checked || insidePicture(data.events)) break;
+        if (fixed) break;
+        var got = { data: data, seed: body.seed, saved: data.info && data.info.source ? savedGen : null, isNew: newness(shapeOf(data.events)) };
+        var good = insidePicture(data.events);
+        if (!good) got.isNew -= 10;
+        if (best && best.isNew >= got.isNew) others.push(got);
+        else { if (best) others.push(best); best = got; }
+        if (tries === ASK_MORE || (good && got.isNew >= SHAPE_CLOSE)) break;
         body.seed = nextSeed("seed", "lockSeed");
+      }
+      if (best) {
+        data = best.data;
+        body.seed = best.saved ? best.saved.seed : best.seed;
+        $("seed").value = String(body.seed);
+        others.forEach(function(o) { if (o.saved) keepForLater(o.saved); });
+        if (best.saved) savedGen = best.saved;
       }
       genEvents = data.events || [];
       genInfo = data.info || {};
+      keepShape(shapeOf(genEvents));
       var mvs = movesFrom(genEvents);
       var dur = genEvents.length ? Math.round(genEvents[genEvents.length - 1].t) : 0;
       var dist = Math.round(distOf(mvs));
@@ -1460,6 +1516,7 @@
       $("hint").textContent = mvs.length ? "Tap two points on the canvas to change Start and Target, then press Generate Path."
         : genEvents.length ? "This person uses only the keyboard, so no pointer moves. Press Raw JSON to see the keys."
         : "This person uses only the keyboard, so no pointer moves. Choose Click or Drag to get the keys.";
+      sayLocked("lockSeed", "path");
       playGen();
     } catch (e) {
       if (isOld("gen", my)) return;
@@ -1918,6 +1975,7 @@
       );
       showJson("POST /api/session", body, data);
       $("hint").textContent = "Watching full 6-step session: move, click, type, scroll, and submit.";
+      sayLocked("lockSessSeed", "session");
       playSession();
     } catch (e) {
       if (myRun !== sessRunId) return;
@@ -2199,6 +2257,7 @@
     showJson(source === "live" ? "POST /api/journey" : "journey() + format_event_stream() (saved real output)", body, { stream: stream, events: entries.length });
     $("streamBox").classList.remove("hidden");
     $("hint").textContent = p.desc + " Seed " + seed + ". Press Replay to watch again.";
+    sayLocked("lockJSeed", "journey");
     playJourney();
   }
 
@@ -2326,16 +2385,6 @@
   $("btnGen").onclick = runGen;
   $("btnReplay").onclick = playGen;
   $("btnNewSeed").onclick = function() { if ($("lockSeed").checked) $("seed").value = nextSeed("seed", ""); runGen(); };
-  $("btnSeed10").onclick = function() {
-    $("seed").value = "30";
-    $("lockSeed").checked = true;
-    $("minScore").value = "";
-    $("action").value = "move";
-    $("style").value = "normal";
-    startPt = [100, 200];
-    endPt = [700, 450];
-    runGen();
-  };
   $("minScore").onchange = function() { runGen(); };
   $("btnJson").onclick = toggleJson;
 
@@ -2433,14 +2482,14 @@
     return a;
   }
   // The next saved run of one setting: every saved run is shown once before any comes again.
-  function nextSaved(key, seeds) {
+  function nextSaved(key, seeds, then) {
     var left = savedLeft[key];
     if (!left || !left.length) {
       var again = !!left;
-      left = shuffled(seeds);
+      left = shuffled(seeds).concat(shuffled(then || []));
       if (left.length > 1 && left[0] === savedLast[key]) left.push(left.shift());
       savedLeft[key] = left;
-      if (again) savedAllShown(seeds.length);
+      if (again) savedAllShown(seeds.length + (then || []).length);
     }
     var chosen = left.shift();
     savedLast[key] = chosen;
@@ -2488,7 +2537,7 @@
     return out;
   }
 
-  function warpEvents(events, s1, e1) {
+  function warpEvents(events, s1, e1, mirrored) {
     var s0 = staticData.meta.base_start, e0 = staticData.meta.base_end;
     var v0x = e0[0] - s0[0], v0y = e0[1] - s0[1];
     var v1x = e1[0] - s1[0], v1y = e1[1] - s1[1];
@@ -2499,6 +2548,11 @@
     var c = Math.cos(rot) * scale, s = Math.sin(rot) * scale;
     return events.map(function(ev) {
       var dx = ev.x - s0[0], dy = ev.y - s0[1];
+      if (mirrored) {   // the other side of the line from start to target
+        var along = (dx * v0x + dy * v0y) / (l0 * l0);
+        dx = 2 * along * v0x - dx;
+        dy = 2 * along * v0y - dy;
+      }
       var ne = {};
       for (var k in ev) ne[k] = ev[k];
       ne.x = Math.round(s1[0] + dx * c - dy * s);
@@ -2520,12 +2574,52 @@
     return exact;
   }
 
+  // All saved paths that fit the setting. No persona means anybody, so the eight persons' paths fit too.
+  var savedGen = { seed: null, setting: "", item: "" };
+  function savedPaths(action, style, persona) {
+    var G = staticData.generate, seen = {}, out = [];
+    var kinds = persona ? [["", persona]] : [[style, ""]];
+    if (!persona && (!style || style === "normal")) {
+      kinds = [["", ""], ["normal", ""]];
+      for (var p = 1; p <= 8; p++) kinds.push(["", String(p)]);
+    }
+    kinds.forEach(function(k) {
+      savedSeeds("gen").forEach(function(seed) {
+        var key = [action, k[0], k[1], String(seed)].join("|");
+        if (!G[key]) return;
+        var what = JSON.stringify(G[key].e);
+        if (!seen[what]) { seen[what] = 1; out.push(key); }
+      });
+    });
+    return out;
+  }
+  function pickSavedPath(action, style, persona, requested) {
+    var setting = [action, style, persona].join("|"), locked = $("lockSeed").checked, item;
+    if (locked && savedGen.setting === setting && savedGen.seed === requested) item = savedGen.item;
+    else if (locked && savedSeeds("gen").indexOf(requested) >= 0) item = genKey(action, style, persona, requested);
+    else {
+      var all = savedPaths(action, style, persona);
+      item = all.length ? nextSaved("gen|" + setting, all, all.map(function(k) { return k + "|mirrored"; }))
+                        : genKey(action, style, persona, savedSeeds("gen")[0]);
+    }
+    savedGen = { seed: Number(item.split("|")[3]), setting: setting, item: item };
+    $("seed").value = String(savedGen.seed);
+    return item.split("|");
+  }
+
+  // A saved path that was not shown goes to the end of the row.
+  function keepForLater(saved) {
+    var left = savedLeft["gen|" + saved.setting];
+    if (left && left.indexOf(saved.item) < 0) left.push(saved.item);
+  }
+
   function staticGenerate(body) {
     var action = body.action || "move";
     var style = body.style || "";
     var persona = body.persona ? String(body.persona) : "";
-    var seed = pickSavedSeed("gen", Number(body.seed), "seed", "lockSeed", [action, style, persona].join("|"));
-    var key = genKey(action, style, persona, seed);
+    var pick = pickSavedPath(action, style, persona, Number(body.seed));
+    var seed = Number(pick[3]), mirrored = pick.length > 4;
+    var key = pick.slice(0, 4).join("|");
     var run = staticData.generate[key];
     if (!run) return jsonResponse({ error: "saved run not found" }, 404);
     var events = unpackPtr(run.e);
@@ -2533,14 +2627,14 @@
     var e1 = [Number(body.ex), Number(body.ey)];
     if (!isFinite(s1[0])) s1 = staticData.meta.base_start.slice();
     if (!isFinite(e1[0])) e1 = staticData.meta.base_end.slice();
-    events = warpEvents(events, s1, e1);
+    events = warpEvents(events, s1, e1, mirrored);
     var mvs = events.filter(function(e) { return e.type === "move"; });
     var dur = events.length ? events[events.length - 1].t : 0;
     lastGenSig = mvs.length + "|" + dur + "|" + (mvs.length ? mvs[mvs.length - 1].x + "," + mvs[mvs.length - 1].y : "");
     lastGenScore = run.s == null ? null : { score: run.s, label: run.l, moves: 1, events: mvs.length, saved_seed: seed };
     return jsonResponse({
       events: events,
-      info: { action: action, n_moves: mvs.length, duration_ms: dur, seed: seed, style: style || undefined, persona: persona ? Number(persona) : undefined, source: "saved real engine run" }
+      info: { action: action, n_moves: mvs.length, duration_ms: dur, seed: seed, style: style || undefined, persona: pick[2] ? Number(pick[2]) : undefined, source: mirrored ? "saved real engine run, mirrored" : "saved real engine run" }
     });
   }
 
@@ -2903,6 +2997,7 @@
   var LIVE_BASE = "";
   var LIVE_OK = false;
   var liveFirstDone = false;
+  var limited = false;   // the server said "too many requests"
   var LIVE_TIMEOUT_MS = 15000;
   var LIVE_WAKE_TIMEOUT_MS = 60000;
 
@@ -2958,10 +3053,14 @@
         var secs = ra ? Math.max(1, parseInt(ra, 10) || 10) : 10;
         setBadge("Rate limited (" + secs + "s)", "warn");
         $("status").title = "Too many requests. Please wait " + secs + "s and try again.";
+        limited = true;
+        // The old picture must not stay as if it were a new run: a saved run is shown until the server answers again.
+        if (/\/api\/(generate|type|scroll|session|touch|pen)$/.test(path)) return staticApi(path, opts);
         return jsonResponse({ error: "Rate limit reached. Please wait " + secs + "s and try again.", retry_after: secs }, 429);
       }
       if (r.status >= 500 || r.status === 404) throw new Error("live server answered " + r.status);
-      if (!LIVE_OK) markLiveServer();
+      if (!LIVE_OK || limited) markLiveServer();
+      limited = false;
       return r;
     }).catch(function() {
       if (wakeTimer) clearTimeout(wakeTimer);
@@ -3136,6 +3235,7 @@
         [null, null, "var(--cyan)", "var(--emerald)", "var(--amber)"]);
       showJson("POST " + ep, body, data);
       $("hint").textContent = (saved ? "Saved real " : "Live ") + ptr + " " + gest + " (seed " + seed + "). Line width shows pressure; amber vector shows stylus tilt.";
+      sayLocked("lockTouchSeed", "gesture");
       playTouch();
     } catch (e) {
       if (isOld("touch", my)) return;
